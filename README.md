@@ -52,13 +52,14 @@ Use a **new** Supabase project for MNN, not MTG's. The two sites keep separate d
 
 1. Create a project at [supabase.com](https://supabase.com) under an account the client owns or can access. Choose the region closest to Tanzania that's offered.
 2. **SQL Editor → New query**: paste all of [supabase/schema.sql](supabase/schema.sql) and run it. This creates the requests table, its security rules, the private `cargo-photos` storage bucket and a small `keepalive` function.
-3. **Authentication → Users → Add user**: create the owner's login (email and password, tick "Auto confirm").
-4. Make that user an admin. In the SQL Editor run:
+3. **Authentication → Users → Add user**: create the owner's login with the email `info@mtgsuppliers.com` and a password, and tick "Auto confirm".
+4. Run [supabase/schema.sql](supabase/schema.sql) again. Its last lines find that login and make it an admin. (The first run skipped this because the login didn't exist yet.)
+   For a staff account, create their login the same way, then run in the SQL Editor:
    ```sql
    insert into public.admins (user_id)
-   select id from auth.users where email = 'owner@example.com';
+   select id from auth.users where email = 'staff@example.com';
    ```
-   Repeat for any staff account. Only users in `admins` can see requests.
+   Only users in `admins` can see requests.
 5. **Authentication → Sign In / Providers → Email**: turn **off** "Allow new users to sign up", so nobody else can create an account.
 6. **Project Settings → API Keys**: copy the project URL and the publishable (or anon) key.
 

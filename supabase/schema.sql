@@ -206,9 +206,12 @@ $$;
 grant execute on function public.keepalive() to anon, authenticated;
 
 -- ---------------------------------------------------------------------------
--- After creating the owner's login (Authentication -> Users -> Add user),
--- make that account an admin by running (with the real email):
---
---   insert into public.admins (user_id)
---   select id from auth.users where email = 'owner@example.com';
+-- The owner's admin access. Create the login first (Authentication -> Users ->
+-- Add user, email info@mtgsuppliers.com, tick "Auto confirm"), then run this
+-- file again: this line finds the login and makes it an admin. Before the login
+-- exists it does nothing, and running it twice is harmless.
+-- For a staff account, run the same line with their email.
 -- ---------------------------------------------------------------------------
+insert into public.admins (user_id)
+select id from auth.users where email = 'info@mtgsuppliers.com'
+on conflict (user_id) do nothing;
