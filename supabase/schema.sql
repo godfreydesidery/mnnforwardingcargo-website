@@ -207,11 +207,11 @@ grant execute on function public.keepalive() to anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- The owner's admin access. Create the login first (Authentication -> Users ->
--- Add user, email info@mtgsuppliers.com, tick "Auto confirm"), then run this
+-- Add user, email info@mnnforwardingcargo.com, tick "Auto confirm"), then run this
 -- file again: this line finds the login and makes it an admin. Before the login
 -- exists it does nothing, and running it twice is harmless.
 -- For a staff account, run the same line with their email.
 -- ---------------------------------------------------------------------------
 insert into public.admins (user_id)
-select id from auth.users where email = 'info@mtgsuppliers.com'
+select id from auth.users where email = 'info@mnnforwardingcargo.com'
 on conflict (user_id) do nothing;

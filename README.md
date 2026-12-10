@@ -35,12 +35,12 @@ MNN doesn't have its own logo and contact details yet, so the site uses placehol
 
 | What | Where | Now |
 | --- | --- | --- |
-| Name, phone, WhatsApp, email, map location | [src/lib/site.ts](src/lib/site.ts) | MTG's phone, WhatsApp, email and office |
+| Name, phone, WhatsApp, email, map location | [src/lib/site.ts](src/lib/site.ts) | MNN's email (info@mnnforwardingcargo.com); MTG's phone, WhatsApp and office |
 | Written address | `address` in [src/lib/i18n.ts](src/lib/i18n.ts) (both languages) | MTG's office in Kijitonyama |
 | Logo in the header, footer and login | [src/components/logo.tsx](src/components/logo.tsx) | A plane mark with "MNN / Forwarding Cargo", drawn in code |
 | Browser tab icon, phone icon, link preview picture | [src/lib/brand-image.tsx](src/lib/brand-image.tsx) | The same plane mark, generated as PNGs |
 | Colours | [src/app/globals.css](src/app/globals.css), and `NAVY`/`GREEN` in [src/lib/email-layout.ts](src/lib/email-layout.ts) for emails | MTG's navy and green |
-| Domain | `NEXT_PUBLIC_SITE_URL` | `https://mnnforwardingcargo.com` (assumed) |
+| Domain | `NEXT_PUBLIC_SITE_URL` | `https://mnnforwardingcargo.com` |
 
 To use a real logo, put the image in `public/` and show it in `logo.tsx`. For the icons, follow the note at the top of `brand-image.tsx`.
 
@@ -52,7 +52,7 @@ Use a **new** Supabase project for MNN, not MTG's. The two sites keep separate d
 
 1. Create a project at [supabase.com](https://supabase.com) under an account the client owns or can access. Choose the region closest to Tanzania that's offered.
 2. **SQL Editor → New query**: paste all of [supabase/schema.sql](supabase/schema.sql) and run it. This creates the requests table, its security rules, the private `cargo-photos` storage bucket and a small `keepalive` function.
-3. **Authentication → Users → Add user**: create the owner's login with the email `info@mtgsuppliers.com` and a password, and tick "Auto confirm".
+3. **Authentication → Users → Add user**: create the owner's login with the email `info@mnnforwardingcargo.com` and a password, and tick "Auto confirm".
 4. Run [supabase/schema.sql](supabase/schema.sql) again. Its last lines find that login and make it an admin. (The first run skipped this because the login didn't exist yet.)
    For a staff account, create their login the same way, then run in the SQL Editor:
    ```sql
@@ -87,7 +87,7 @@ In Vercel, **Settings → Domains**: add the domain (e.g. `mnnforwardingcargo.co
 
 When someone sends a cargo form, two emails go out:
 
-- **To MNN** (`EMAIL_TO`, default `info@mtgsuppliers.com` for now): every detail of the request, plus an **Open in admin** button. Reply-To is the customer, so pressing **Reply** answers them directly.
+- **To MNN** (`EMAIL_TO`, default `info@mnnforwardingcargo.com`): every detail of the request, plus an **Open in admin** button. Reply-To is the customer, so pressing **Reply** answers them directly.
 - **To the customer**, in the language they used: their reference number, a short summary (item names and quantities, or route and sizes), and what happens next. Reply-To is MNN. It doesn't repeat links or notes, so the form can't be used to send strangers someone else's links.
 
 Emails are sent after the customer sees "Request received", so a slow or failed email never loses a request. It is still saved and shown at `/admin/requests`. Failures are written to the Vercel logs as "Could not send …".
