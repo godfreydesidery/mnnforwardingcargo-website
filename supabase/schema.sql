@@ -1,9 +1,13 @@
 -- MNN Forwarding Cargo: database setup
--- Run once in Supabase: Dashboard -> SQL Editor -> New query -> paste -> Run.
--- Safe to re-run: it only creates what is missing.
+-- MNN shares MTG's Supabase project: run this in that same project, not a new one.
+-- Dashboard -> SQL Editor -> New query -> paste -> Run.
+-- Safe to re-run, and safe next to MTG's own schema: everything below either
+-- already exists there with the same definition (admins, cargo requests,
+-- cargo photos) or is new for MNN (keepalive, MNN's admin login).
 
 -- ---------------------------------------------------------------------------
 -- Admins: only users listed here can see and manage the cargo requests.
+-- Shared with MTG: an admin here is also an admin of the MTG shop, and the other way round.
 -- ---------------------------------------------------------------------------
 create table if not exists public.admins (
   user_id uuid primary key references auth.users (id) on delete cascade,
@@ -64,6 +68,12 @@ create table if not exists public.cargo_requests (
   updated_at timestamptz not null default now()
 );
 
+-- Brings a table made by an older MTG schema (air cargo only) up to date. Does nothing otherwise.
+alter table public.cargo_requests
+  add column if not exists mode text not null default 'air' check (mode in ('air', 'sea'));
+alter table public.cargo_requests
+  add column if not exists container text check (container in ('lcl', '20ft', '40ft', '40hc', 'unsure'));
+
 create index if not exists cargo_requests_created_idx on public.cargo_requests (created_at desc);
 create index if not exists cargo_requests_status_idx on public.cargo_requests (status);
 
@@ -87,6 +97,8 @@ create policy "admins delete cargo requests" on public.cargo_requests
 
 -- The one way in for customers. The website checks the form first; this checks
 -- again (anyone can call it with the public key) and returns the request number.
+-- (Replaces the older air-only version an older MTG schema may have created.)
+drop function if exists public.submit_cargo_request(text, text, text, text, text, text, text, jsonb, text, text[]);
 create or replace function public.submit_cargo_request(
   p_kind text,
   p_name text,

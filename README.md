@@ -5,7 +5,7 @@ The website of MNN Forwarding Cargo, Dar es Salaam. Customers send air and sea c
 This site took over the cargo pages that used to be part of the MTG website (mtgsuppliers.com). MTG is now only an online shop, and its old cargo links lead here.
 
 - **Website:** Next.js 16, hosted on Vercel
-- **Database, photos, login:** Supabase (the free plan is enough)
+- **Database, photos, login:** Supabase, the same project as the MTG website (the free plan is enough)
 - **Email:** Resend
 
 ## What's in it
@@ -48,11 +48,19 @@ To use a real logo, put the image in `public/` and show it in `logo.tsx`. For th
 
 ### 1. Supabase
 
-Use a **new** Supabase project for MNN, not MTG's. The two sites keep separate data and logins.
+MNN uses **the same Supabase project as the MTG website**. There is no new project to create. The cargo requests stay in the `cargo_requests` table they were already in, so requests sent from either website show up in both admin panels until MTG's cargo pages are removed.
 
-1. Create a project at [supabase.com](https://supabase.com) under an account the client owns or can access. Choose the region closest to Tanzania that's offered.
-2. **SQL Editor → New query**: paste all of [supabase/schema.sql](supabase/schema.sql) and run it. This creates the requests table, its security rules, the private `cargo-photos` storage bucket and a small `keepalive` function.
-3. **Authentication → Users → Add user**: create the owner's login with the email `info@mnnforwardingcargo.com` and a password, and tick "Auto confirm".
+What the two sites share:
+
+- **Data:** one `cargo_requests` table and one `cargo-photos` bucket. Any test requests sent from the MTG website appear here too; delete them in `/admin/requests`.
+- **Admin logins:** one `admins` table. An admin can log in to both `/admin` panels: MNN's login can also manage MTG's products and orders, and MTG's login (`info@mtgsuppliers.com`) can also manage MNN's requests.
+- **Free plan limits:** 500 MB of database and 1 GB of photos, between both sites. That is plenty for now.
+
+Steps:
+
+1. Open MTG's project at [supabase.com](https://supabase.com).
+2. **SQL Editor → New query**: paste all of [supabase/schema.sql](supabase/schema.sql) and run it. On MTG's database it only adds what MNN needs on top: a small `keepalive` function and MNN's admin login. Everything else already exists with the same definitions, and the file doesn't touch MTG's products, orders or settings.
+3. **Authentication → Users → Add user**: create MNN's login with the email `info@mnnforwardingcargo.com` and a password, and tick "Auto confirm".
 4. Run [supabase/schema.sql](supabase/schema.sql) again. Its last lines find that login and make it an admin. (The first run skipped this because the login didn't exist yet.)
    For a staff account, create their login the same way, then run in the SQL Editor:
    ```sql
@@ -60,8 +68,8 @@ Use a **new** Supabase project for MNN, not MTG's. The two sites keep separate d
    select id from auth.users where email = 'staff@example.com';
    ```
    Only users in `admins` can see requests.
-5. **Authentication → Sign In / Providers → Email**: turn **off** "Allow new users to sign up", so nobody else can create an account.
-6. **Project Settings → API Keys**: copy the project URL and the publishable (or anon) key.
+5. **Authentication → Sign In / Providers → Email**: check that "Allow new users to sign up" is **off** (it should already be, from MTG's setup).
+6. **Project Settings → API Keys**: copy the project URL and the publishable (or anon) key. They are the same values the MTG website uses.
 
 ### 2. Run locally
 
@@ -75,9 +83,9 @@ Without the keys the pages still show, but the forms answer "not connected yet" 
 
 ### 3. Deploy to Vercel
 
-1. Push this repo to GitHub and import it in Vercel as a **new project** (separate from MTG's).
-2. Add the variables from `.env.example` under **Settings → Environment Variables**, then deploy. Redeploy after changing any `NEXT_PUBLIC_` variable, because those values are fixed when the site is built.
-3. `vercel.json` sets a daily call to `/api/keepalive`, which keeps the free Supabase project from pausing after a quiet week.
+1. Push this repo to GitHub and import it in Vercel as a **new project** (separate from MTG's Vercel project, same Supabase project).
+2. Add the variables from `.env.example` under **Settings → Environment Variables**, then deploy. For the Supabase keys, either type in the same URL and key as MTG, or connect MTG's Supabase project through Vercel's Supabase integration with the prefix `MTG` (it then supplies `NEXT_PUBLIC_MTG_SUPABASE_URL` and `NEXT_PUBLIC_MTG_SUPABASE_ANON_KEY`, which the site also reads). Redeploy after changing any `NEXT_PUBLIC_` variable, because those values are fixed when the site is built.
+3. `vercel.json` sets a daily call to `/api/keepalive`, which keeps the free Supabase project from pausing after a quiet week. The MTG website does the same, so either one is enough.
 
 ### 4. Connect the domain
 
@@ -102,5 +110,5 @@ Until `RESEND_API_KEY` is set, nothing is sent and the forms still work.
 
 - **Requests:** saved in the `cargo_requests` table (`mode` says air or sea, `kind` says order or freight). Customers never write to the table directly: the website calls `submit_cargo_request()`, which checks everything again. The database accepts at most 5 requests per phone number or email in 10 minutes, and the forms have a hidden field that catches simple bots.
 - **Photos:** customers' photos go in the private `cargo-photos` bucket, which only admins can view. They are shrunk on the phone before upload (about 150–300 KB each). Deleting a request also deletes its photos. A photo a customer uploads but never sends stays in `cargo-photos/incoming`; clear old ones now and then in Storage if space gets tight.
-- **Backups:** the free plan has no automatic backups. Export the `cargo_requests` table (Table Editor → Export to CSV) now and then, or move to Supabase Pro.
+- **Backups:** the free plan has no automatic backups. Export the `cargo_requests` table and MTG's tables (Table Editor → Export to CSV) now and then, or move to Supabase Pro.
 - **Updating an existing database:** after pulling changes that touch [supabase/schema.sql](supabase/schema.sql), run the whole file again in the SQL Editor. It only adds what is missing.
