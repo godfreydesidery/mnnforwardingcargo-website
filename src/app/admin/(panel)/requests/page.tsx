@@ -20,10 +20,11 @@ const MODE_TABS = [
   { value: "sea", label: "Sea" },
 ] as const;
 
+// New requests are all quotes. "Old orders" are the buy-for-me requests MNN no longer offers.
 const KIND_TABS = [
-  { value: "", label: "Orders & freight" },
-  { value: "order", label: "Orders" },
-  { value: "freight", label: "Freight" },
+  { value: "", label: "All kinds" },
+  { value: "freight", label: "Quotes" },
+  { value: "order", label: "Old orders" },
 ] as const;
 
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value)?.trim() ?? "";
@@ -62,7 +63,7 @@ export default async function AdminRequestsPage(props: PageProps<"/admin/request
     <>
       <div className="mb-5">
         <h1 className="text-2xl font-black text-ink">Cargo requests</h1>
-        <p className="text-sm text-muted">From the air and sea cargo order and freight forms on the website.</p>
+        <p className="text-sm text-muted">From the air and sea cargo quote forms on the website.</p>
       </div>
 
       {first(params.deleted) && (
@@ -91,7 +92,7 @@ export default async function AdminRequestsPage(props: PageProps<"/admin/request
           type="search"
           name="q"
           defaultValue={q}
-          placeholder="Reference (AO-1001, SF-1002), name, phone or email"
+          placeholder="Reference (AF-1001, SF-1002), name, phone or email"
           aria-label="Find a request"
           className={inputClass}
         />
@@ -115,7 +116,7 @@ export default async function AdminRequestsPage(props: PageProps<"/admin/request
               >
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-black text-navy-700">{cargoReference(r.kind, r.id, r.mode)}</span>
-                  <KindBadge mode={r.mode} kind={r.kind} />
+                  <KindBadge mode={r.mode} kind={r.kind} service={r.service} load_type={r.load_type} />
                   <StatusBadge status={r.status} />
                   <span className="ml-auto text-xs text-muted">{formatWhen(r.created_at)}</span>
                 </div>

@@ -4,7 +4,7 @@ import { useActionState, useEffect, useRef, useState, startTransition, type Reac
 import { Spinner } from "@/components/spinner";
 import { WhatsAppIcon } from "@/components/icons";
 import { whatsappLink } from "@/lib/site";
-import type { CargoError, CargoKind, CargoMode } from "@/lib/cargo";
+import type { CargoError, CargoMode } from "@/lib/cargo";
 import type { Dictionary, Locale } from "@/lib/i18n";
 import { submitCargoRequest } from "./actions";
 import { card, fieldLabel, input, primaryButton } from "@/components/form-ui";
@@ -17,25 +17,23 @@ const FIELD_FOR_ERROR: Partial<Record<CargoError, string>> = {
   phone: "phone",
   email: "email",
   route: "from",
-  container: "container",
+  service: "service",
+  load: "load",
   notes: "notes",
 };
 
 type Props = {
   mode: CargoMode;
-  kind: CargoKind;
   locale: Locale;
   t: CargoText;
   items: unknown[];
-  /** True while photos are still uploading: sending waits. */
-  busy?: boolean;
   /** Called when the customer starts another request, to clear the items. */
   onReset?: () => void;
   children: ReactNode;
 };
 
 /**
- * The parts all cargo forms (air and sea, order and freight) share: contact details, the send button,
+ * The parts both quote forms (air and sea) share: contact details, the send button,
  * error messages and the "request received" screen. The items section is
  * passed in as children, and its rows as `items` (sent as JSON).
  */
@@ -49,7 +47,7 @@ export function CargoForm(props: Props) {
   return <Form key={round} {...props} onReset={reset} />;
 }
 
-function Form({ mode, kind, locale, t, items, busy, onReset, children }: Props) {
+function Form({ mode, locale, t, items, onReset, children }: Props) {
   const [state, action, sending] = useActionState(submitCargoRequest, undefined);
   const formRef = useRef<HTMLFormElement>(null);
   const errorRef = useRef<HTMLParagraphElement>(null);
@@ -101,10 +99,9 @@ function Form({ mode, kind, locale, t, items, busy, onReset, children }: Props) 
   function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     // Sent by hand (not <form action>) so a failed send keeps everything typed in.
     event.preventDefault();
-    if (busy || sending) return;
+    if (sending) return;
     const formData = new FormData(event.currentTarget);
     formData.set("mode", mode);
-    formData.set("kind", kind);
     formData.set("items", JSON.stringify(items));
     formData.set("locale", locale);
     startTransition(() => action(formData));
@@ -161,8 +158,8 @@ function Form({ mode, kind, locale, t, items, busy, onReset, children }: Props) 
       )}
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <button type="submit" disabled={sending || busy} className={`${primaryButton} w-full sm:w-auto`}>
-          {sending ? <><Spinner /> {f.sending}</> : busy ? <><Spinner /> {f.waitPhotos}</> : f.submit}
+        <button type="submit" disabled={sending} className={`${primaryButton} w-full sm:w-auto`}>
+          {sending ? <><Spinner /> {f.sending}</> : f.submit}
         </button>
         <p className="text-xs text-muted">{f.privacy}</p>
       </div>

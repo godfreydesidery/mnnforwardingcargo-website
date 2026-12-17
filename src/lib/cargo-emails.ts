@@ -1,4 +1,4 @@
-// The two emails sent when a cargo form (air or sea, order or freight) is submitted:
+// The two emails sent when a quote form (air or sea) is submitted:
 //   1. to MNN: every detail, with Reply-To set to the customer, so "Reply" answers them
 //   2. to the customer: a confirmation in their language, with Reply-To set to MNN
 // Pure functions (no sending here), so they are easy to check. Sending is in email.ts.
@@ -7,13 +7,19 @@ import {
   cargoReference,
   cargoTitle,
   CONTAINER_LABELS,
-  formatFreight,
+  containerSummary,
+  formatCbm,
   formatKg,
   freightTotals,
+  LOAD_LABELS,
+  PALLET_LABELS,
+  SERVICE_LABELS,
   type CargoSubmission,
+  type ContainerItem,
   type FreightItem,
-  type OrderItem,
+  type PalletItem,
 } from "./cargo";
+import { airEstimate, formatGbp, type AirRates } from "./air-rates";
 import { dictionaries } from "./i18n";
 import { site } from "./site";
 import { cell, esc, GREEN, headCell, layout, MUTED, NAVY, oneLine, referenceBox, sectionTitle, table, type Email } from "./email-layout";
@@ -24,21 +30,21 @@ export type SavedRequest = CargoSubmission & { id: number };
 
 const size = (i: FreightItem) => `${i.length} × ${i.width} × ${i.height}`;
 
+/** Air only: the price estimate the customer saw on the form. */
+function estimateFor(r: SavedRequest, rates: AirRates | null) {
+  if (r.mode !== "air" || !rates || !r.origin || !r.destination || !r.service) return null;
+  const totals = freightTotals(r.items as FreightItem[], "air");
+  return { totals, ...airEstimate(rates, r.origin, r.destination, r.service, totals.chargeable) };
+}
+
 // ---------------------------------------------------------------------------
 // 1. To MNN (English, like the admin panel)
 // ---------------------------------------------------------------------------
-export function teamEmail(r: SavedRequest, to: string[]): Email {
-  const ref = cargoReference(r.kind, r.id, r.mode);
+export function teamEmail(r: SavedRequest, to: string[], rates: AirRates | null): Email {
+  const ref = cargoReference("freight", r.id, r.mode);
   const adminLink = `${site.url}/admin/requests/${r.id}`;
-  const isOrder = r.kind === "order";
-  const totals = isOrder ? null : freightTotals(r.items as FreightItem[], r.mode);
-  const heading = `New ${r.mode} ${isOrder ? "cargo order" : "freight request"} ${ref}`;
-  const container = r.container ? CONTAINER_LABELS[r.container] : "";
-  const volumeLabel = r.mode === "sea" ? "Total volume" : "Volume weight";
-
-  const subject = isOrder
-    ? `${heading}: ${oneLine(r.name)} (${r.items.length} item${r.items.length === 1 ? "" : "s"})`
-    : `${heading}: ${oneLine(r.from ?? "")} → ${oneLine(r.to ?? "")}, ${formatFreight(totals!.chargeable, r.mode)}${container ? `, ${container}` : ""}`;
+  const heading = `New ${r.mode} cargo quote request ${ref}`;
+  const route = `${oneLine(r.from)} → ${oneLine(r.to)}`;
 
   const contactRows = [
     ["Name", esc(r.name)],
@@ -49,55 +55,69 @@ export function teamEmail(r: SavedRequest, to: string[]): Email {
     .map(([k, v]) => `<tr>${cell(`<span style="color:${MUTED};">${k}</span>`, "width:90px;")}${cell(v)}</tr>`)
     .join("");
 
-  let items: string;
-  let itemsText: string;
-  if (isOrder) {
-    const list = r.items as OrderItem[];
-    items =
-      sectionTitle(`Items to buy (${list.length})`) +
-      table(
-        headCell("Item") + headCell("Qty", "text-align:right;"),
-        list
-          .map((i, n) => {
-            const extra = [
-              i.link ? `<a href="${esc(i.link)}" style="color:${NAVY};word-break:break-all;">${esc(i.link)}</a>` : "",
-              i.photos.length ? `<span style="color:${MUTED};">${i.photos.length} photo${i.photos.length === 1 ? "" : "s"}: open in admin to see</span>` : "",
-            ].filter(Boolean);
-            return `<tr>${cell(`<strong>${n + 1}. ${esc(i.name)}</strong>${extra.map((e) => `<br>${e}`).join("")}`)}${cell(`<strong>${i.qty}</strong>`, "text-align:right;white-space:nowrap;")}</tr>`;
-          })
-          .join(""),
-      );
-    itemsText = list
-      .map((i, n) => `${n + 1}. ${oneLine(i.name)} × ${i.qty}${i.link ? `\n   ${i.link}` : ""}${i.photos.length ? `\n   ${i.photos.length} photo(s), see admin` : ""}`)
-      .join("\n");
+  // Route, service and drop-off (air) or load type (sea), as label/value pairs.
+  const facts: [string, string][] = [["Route", route]];
+  if (r.service) facts.push(["Service", SERVICE_LABELS[r.service]]);
+  if (r.dropoff) facts.push(["Drop-off", r.dropoff]);
+  if (r.load) facts.push(["Load", LOAD_LABELS[r.load]]);
+  const factsHtml = facts.map(([k, v]) => `<p style="margin:0 0 6px;">${k}: <strong>${esc(v)}</strong></p>`).join("");
+  const factsText = facts.map(([k, v]) => `${k}: ${oneLine(v)}`).join("\n");
+
+  let cargo: string;
+  let cargoText: string;
+  let summary: string;
+  if (r.load === "container") {
+    const list = r.items as ContainerItem[];
+    summary = containerSummary(list);
+    cargo = table(
+      headCell("Container") + headCell("Qty", "text-align:right;") + headCell("Goods") + headCell("kg / container", "text-align:right;"),
+      list
+        .map(
+          (i) =>
+            `<tr>${cell(esc(CONTAINER_LABELS[i.container]))}${cell(`<strong>${i.count}</strong>`, "text-align:right;")}${cell(esc(i.description))}${cell(i.weight ? String(i.weight) : "–", "text-align:right;")}</tr>`,
+        )
+        .join(""),
+    );
+    cargoText = list.map((i) => `- ${i.count} × ${CONTAINER_LABELS[i.container]}: ${oneLine(i.description)}${i.weight ? `, about ${i.weight} kg each` : ""}`).join("\n");
   } else {
-    const list = r.items as FreightItem[];
-    items =
-      sectionTitle("Cargo") +
-      `<p style="margin:0 0 10px;font-size:17px;font-weight:bold;color:${NAVY};">${esc(r.from)} &rarr; ${esc(r.to)}</p>` +
-      (container ? `<p style="margin:0 0 10px;">Container: <strong>${esc(container)}</strong></p>` : "") +
+    const sea = r.mode === "sea";
+    const list = r.items as (FreightItem | PalletItem)[];
+    const totals = freightTotals(list, r.mode);
+    const label = (i: FreightItem | PalletItem) => ("pallet" in i ? `${i.description} (${PALLET_LABELS[i.pallet]})` : i.description);
+    const estimate = estimateFor(r, rates);
+    summary = sea
+      ? `${totals.pieces} pallet${totals.pieces === 1 ? "" : "s"}, ${formatCbm(totals.volume)}`
+      : `${formatKg(totals.chargeable)}${estimate ? `, est. ${formatGbp(estimate.cost)}` : ""}`;
+    cargo =
       table(
-        headCell("Item") + headCell("Pcs", "text-align:right;") + headCell("L × W × H cm", "text-align:right;") + headCell("kg / pc", "text-align:right;"),
+        headCell(sea ? "Pallets" : "Item") + headCell("Pcs", "text-align:right;") + headCell("L × W × H cm", "text-align:right;") + headCell("kg / pc", "text-align:right;"),
         list
           .map(
             (i) =>
-              `<tr>${cell(esc(i.description))}${cell(String(i.pieces), "text-align:right;")}${cell(size(i), "text-align:right;white-space:nowrap;")}${cell(String(i.weight), "text-align:right;")}</tr>`,
+              `<tr>${cell(esc(label(i)))}${cell(String(i.pieces), "text-align:right;")}${cell(size(i), "text-align:right;white-space:nowrap;")}${cell(String(i.weight), "text-align:right;")}</tr>`,
           )
           .join(""),
       ) +
-      `<p style="margin:12px 0 0;font-size:14px;">Pieces: <strong>${totals!.pieces}</strong> · Total weight: <strong>${formatKg(totals!.actual)}</strong> · ${volumeLabel}: <strong>${formatFreight(totals!.volume, r.mode)}</strong><br>Chargeable${r.mode === "sea" ? " (W/M)" : ""}: <strong style="color:${GREEN};">${formatFreight(totals!.chargeable, r.mode)}</strong> <span style="color:${MUTED};">(customer’s own measurements)</span></p>`;
-    itemsText =
-      `${oneLine(r.from ?? "")} → ${oneLine(r.to ?? "")}\n` +
-      (container ? `Container: ${container}\n` : "") +
-      list.map((i) => `- ${oneLine(i.description)}: ${i.pieces} pcs, ${size(i)} cm, ${i.weight} kg each`).join("\n") +
-      `\nPieces ${totals!.pieces} · total ${formatKg(totals!.actual)} · ${volumeLabel.toLowerCase()} ${formatFreight(totals!.volume, r.mode)} · chargeable ${formatFreight(totals!.chargeable, r.mode)}`;
+      `<p style="margin:12px 0 0;font-size:14px;">Pieces: <strong>${totals.pieces}</strong> · Total weight: <strong>${formatKg(totals.actual)}</strong> · ` +
+      (sea
+        ? `Volume: <strong style="color:${GREEN};">${formatCbm(totals.volume)}</strong>`
+        : `Volume weight: <strong>${formatKg(totals.volume)}</strong><br>Chargeable: <strong style="color:${GREEN};">${formatKg(totals.chargeable)}</strong>`) +
+      (estimate
+        ? `<br>Estimate shown to the customer: <strong>${formatGbp(estimate.cost)}</strong> (${formatKg(estimate.billedKg)} × ${formatGbp(estimate.rate)}${estimate.minimumApplied ? ", minimum applied" : ""})`
+        : "") +
+      ` <span style="color:${MUTED};">(customer’s own measurements)</span></p>`;
+    cargoText =
+      list.map((i) => `- ${oneLine(label(i))}: ${i.pieces} pcs, ${size(i)} cm, ${i.weight} kg each`).join("\n") +
+      `\nPieces ${totals.pieces} · total ${formatKg(totals.actual)} · ` +
+      (sea ? `volume ${formatCbm(totals.volume)}` : `volume weight ${formatKg(totals.volume)} · chargeable ${formatKg(totals.chargeable)}`) +
+      (estimate ? `\nEstimate shown to the customer: ${formatGbp(estimate.cost)}` : "");
   }
 
   const notes = r.notes ? sectionTitle("Customer’s note") + `<p style="margin:0;white-space:pre-line;">${esc(r.notes)}</p>` : "";
 
-  const body = `${referenceBox(cargoTitle(r.mode, r.kind), ref)}
+  const body = `${referenceBox(cargoTitle(r.mode, "freight"), ref)}
 ${sectionTitle("Customer")}${table("", contactRows)}
-${items}
+${sectionTitle("Cargo")}${factsHtml}${cargo}
 ${notes}
 <p style="margin:24px 0 0;"><a href="${esc(adminLink)}" style="display:inline-block;background:${GREEN};color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 20px;border-radius:8px;">Open in admin</a></p>
 <p style="margin:12px 0 0;font-size:13px;color:${MUTED};">Press Reply to answer ${esc(r.name)} directly.</p>`;
@@ -110,7 +130,8 @@ ${notes}
     `Email: ${r.email}`,
     `Language: ${r.locale === "sw" ? "Swahili" : "English"}`,
     "",
-    itemsText,
+    factsText,
+    cargoText,
     r.notes ? `\nNote:\n${r.notes}` : "",
     "",
     `Open in admin: ${adminLink}`,
@@ -119,7 +140,7 @@ ${notes}
 
   return {
     to,
-    subject,
+    subject: `${heading}: ${route}, ${summary}`,
     html: layout("en", heading, body, `Sent by the ${esc(site.name)} website.`),
     text,
     replyTo: [r.email],
@@ -128,47 +149,46 @@ ${notes}
 
 // ---------------------------------------------------------------------------
 // 2. To the customer (their language)
-// It repeats only item names, quantities and sizes: no links or notes, so the
-// form can't be used to send someone else an email full of a stranger's links.
+// It repeats only descriptions, quantities and sizes: no notes, so the form
+// can't be used to send someone else an email with a stranger's message.
 // ---------------------------------------------------------------------------
-export function customerEmail(r: SavedRequest, replyTo: string[]): Email {
-  const e = dictionaries[r.locale].cargoEmail;
-  const ref = cargoReference(r.kind, r.id, r.mode);
+export function customerEmail(r: SavedRequest, replyTo: string[], rates: AirRates | null): Email {
+  const dict = dictionaries[r.locale];
+  const e = dict.cargoEmail;
+  const ref = cargoReference("freight", r.id, r.mode);
   const sea = r.mode === "sea";
   const firstName = oneLine(r.name).split(" ")[0].slice(0, 40);
-  const isOrder = r.kind === "order";
 
-  let summary: string;
-  let summaryText: string;
-  if (isOrder) {
-    const list = r.items as OrderItem[];
-    summary =
-      sectionTitle(e.orderTitle) +
-      table("", list.map((i) => `<tr>${cell(esc(i.name))}${cell(`<strong>${esc(e.qty(i.qty))}</strong>`, "text-align:right;white-space:nowrap;")}</tr>`).join(""));
-    summaryText = `${e.orderTitle}:\n` + list.map((i) => `- ${oneLine(i.name)} ${e.qty(i.qty)}`).join("\n");
+  const facts: [string, string][] = [];
+  if (r.service) facts.push([e.service, dict.cargo.air.services[r.service][0]]);
+  if (r.dropoff) facts.push([e.dropoff, r.dropoff]);
+
+  let lines: string[];
+  let total = "";
+  if (r.load === "container") {
+    lines = (r.items as ContainerItem[]).map((i) => `${e.containerLine(i.count, dict.cargo.sea.containers[i.container])} · ${i.description}`);
+  } else if (r.load === "pallet") {
+    const list = r.items as PalletItem[];
+    lines = list.map((i) => `${i.description} · ${e.palletLine(i.pieces, size(i), String(i.weight))}`);
+    total = `${e.volume}: ${formatCbm(freightTotals(list, "sea").volume)}`;
   } else {
     const list = r.items as FreightItem[];
-    const totals = freightTotals(list, r.mode);
-    const chargeableLabel = sea ? e.chargeableSea : e.chargeable;
-    const chargeable = formatFreight(totals.chargeable, r.mode);
-    const container = dictionaries[r.locale].cargo.freight.containers.find(([value]) => value === r.container)?.[1];
-    summary =
-      sectionTitle(e.freightTitle) +
-      `<p style="margin:0 0 10px;font-weight:bold;color:${NAVY};">${esc(r.from)} &rarr; ${esc(r.to)}</p>` +
-      (container ? `<p style="margin:0 0 10px;">${esc(e.container)}: <strong>${esc(container)}</strong></p>` : "") +
-      table(
-        "",
-        list
-          .map((i) => `<tr>${cell(`<strong>${esc(i.description)}</strong><br><span style="color:${MUTED};">${esc(e.freightLine(i.pieces, size(i), String(i.weight)))}</span>`)}</tr>`)
-          .join(""),
-      ) +
-      `<p style="margin:12px 0 0;">${esc(chargeableLabel)}: <strong>${chargeable}</strong></p>`;
-    summaryText =
-      `${e.freightTitle}: ${oneLine(r.from ?? "")} → ${oneLine(r.to ?? "")}\n` +
-      (container ? `${e.container}: ${container}\n` : "") +
-      list.map((i) => `- ${oneLine(i.description)}: ${e.freightLine(i.pieces, size(i), String(i.weight))}`).join("\n") +
-      `\n${chargeableLabel}: ${chargeable}`;
+    lines = list.map((i) => `${i.description} · ${e.freightLine(i.pieces, size(i), String(i.weight))}`);
+    const estimate = estimateFor(r, rates);
+    total = `${e.chargeable}: ${formatKg(freightTotals(list, "air").chargeable)}${estimate ? `\n${e.estimate}: ${formatGbp(estimate.cost)}` : ""}`;
   }
+
+  const summary =
+    sectionTitle(e.freightTitle) +
+    `<p style="margin:0 0 10px;font-weight:bold;color:${NAVY};">${esc(r.from)} &rarr; ${esc(r.to)}</p>` +
+    facts.map(([k, v]) => `<p style="margin:0 0 6px;">${esc(k)}: <strong>${esc(v)}</strong></p>`).join("") +
+    table("", lines.map((l) => `<tr>${cell(esc(l))}</tr>`).join("")) +
+    (total ? `<p style="margin:12px 0 0;white-space:pre-line;">${esc(total)}</p>` : "");
+  const summaryText =
+    `${e.freightTitle}: ${oneLine(r.from)} → ${oneLine(r.to)}\n` +
+    facts.map(([k, v]) => `${k}: ${oneLine(v)}\n`).join("") +
+    lines.map((l) => `- ${oneLine(l)}`).join("\n") +
+    (total ? `\n${total}` : "");
 
   const body = `<p style="margin:0 0 12px;">${esc(e.greeting(firstName))}</p>
 <p style="margin:0 0 16px;">${esc(e.intro)}</p>
@@ -177,7 +197,7 @@ ${summary}
 ${sectionTitle(e.nextTitle)}
 <ol style="margin:0;padding-left:20px;">${e.next.map((s) => `<li style="margin:0 0 4px;">${esc(s)}</li>`).join("")}</ol>
 <p style="margin:20px 0 0;">${esc(e.questions(site.phoneDisplay))}</p>
-<p style="margin:16px 0 0;">${esc(e.signoff)}<br><span style="color:${MUTED};font-size:13px;">${esc(site.name)} · ${esc(dictionaries[r.locale].address)}</span></p>`;
+<p style="margin:16px 0 0;">${esc(e.signoff)}<br><span style="color:${MUTED};font-size:13px;">${esc(site.legalName)} · ${esc(dict.address)}</span></p>`;
 
   const text = [
     e.greeting(firstName),
@@ -194,7 +214,7 @@ ${sectionTitle(e.nextTitle)}
     e.questions(site.phoneDisplay),
     "",
     e.signoff,
-    site.name,
+    site.legalName,
     "",
     e.notYou,
   ].join("\n");

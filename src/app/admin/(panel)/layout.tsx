@@ -22,6 +22,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
                 <NewCount />
               </Suspense>
             </Link>
+            <Link href="/admin/rates" className="rounded-lg px-3 py-2 hover:bg-white/10">Air rates</Link>
             <Link href="/" target="_blank" className="rounded-lg px-3 py-2 hover:bg-white/10">View site</Link>
             <form action={signOut}>
               <button className="rounded-lg px-3 py-2 text-leaf-100 hover:bg-white/10">Log out</button>

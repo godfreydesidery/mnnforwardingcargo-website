@@ -1,10 +1,14 @@
 import {
   CARGO_STATUSES,
   CONTAINER_LABELS,
+  containerSummary,
+  formatCbm,
   formatFreight,
+  formatKg,
   freightTotals,
   type CargoRequest,
   type CargoStatus,
+  type ContainerItem,
   type FreightItem,
   type OrderItem,
 } from "@/lib/cargo";
@@ -21,15 +25,17 @@ export function StatusBadge({ status }: { status: CargoStatus }) {
   return <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${STATUS_STYLE[status]}`}>{label}</span>;
 }
 
-/** "Air · Order", "Sea · Freight"… */
-export function KindBadge({ mode, kind }: Pick<CargoRequest, "mode" | "kind">) {
+/** "Air · Quote", "Sea · Pallets", "Air · Old order"… */
+export function KindBadge({ mode, kind, service, load_type }: Pick<CargoRequest, "mode" | "kind" | "service" | "load_type">) {
+  const detail =
+    kind === "order" ? "Old order" : load_type === "pallet" ? "Pallets" : load_type === "container" ? "Container" : service === "express" ? "Express" : "Quote";
   return (
     <span
       className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
         mode === "sea" ? "border-sky-300 bg-sky-50 text-sky-900" : "border-line text-ink"
       }`}
     >
-      {mode === "sea" ? "Sea" : "Air"} · {kind === "order" ? "Order" : "Freight"}
+      {mode === "sea" ? "Sea" : "Air"} · {detail}
     </span>
   );
 }
@@ -43,7 +49,11 @@ export function summary(request: CargoRequest) {
     const first = items.slice(0, 2).map((i) => `${i.name} ×${i.qty}`).join(", ");
     return `${items.length} item${items.length === 1 ? "" : "s"}: ${first}${items.length > 2 ? ", …" : ""}`;
   }
+  const route = `${request.from_place} → ${request.to_place}`;
+  if (request.load_type === "container") return `${route} · ${containerSummary(request.items as ContainerItem[])}`;
   const totals = freightTotals(request.items as FreightItem[], request.mode);
+  if (request.load_type === "pallet") return `${route} · ${totals.pieces} pallet${totals.pieces === 1 ? "" : "s"} · ${formatCbm(totals.volume)} · ${formatKg(totals.actual)}`;
   const container = request.container ? ` · ${CONTAINER_LABELS[request.container]}` : "";
-  return `${request.from_place} → ${request.to_place}${container} · ${totals.pieces} pcs · ${formatFreight(totals.chargeable, request.mode)} chargeable`;
+  const dropoff = request.dropoff ? ` · drop-off ${request.dropoff}` : "";
+  return `${route}${container}${dropoff} · ${totals.pieces} pcs · ${formatFreight(totals.chargeable, request.mode)} chargeable`;
 }

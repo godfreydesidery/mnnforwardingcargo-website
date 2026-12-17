@@ -8,7 +8,7 @@ import { getI18n } from "@/lib/locale";
 import type { Locale } from "@/lib/i18n";
 
 // Three rows:
-//   1. green announcement bar (message, call, language)
+//   1. orange announcement bar (message, call, language)
 //   2. logo and the WhatsApp button
 //   3. dark menu bar with the page links and the phone number
 // On phones rows 2–3 collapse into logo + menu button.

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { site, whatsappLink } from "@/lib/site";
+import { mapLink, site, whatsappLink } from "@/lib/site";
 import { getI18n } from "@/lib/locale";
 import { MailIcon, PhoneIcon, PinIcon, WhatsAppIcon } from "@/components/icons";
 import { PageTransition } from "@/components/page-transition";
@@ -19,8 +19,10 @@ export default async function ContactPage() {
   const items = [
     { icon: <WhatsAppIcon />, label: c.whatsapp, value: site.phoneDisplay, href: whatsappLink(t.msg.hello) },
     { icon: <PhoneIcon />, label: c.call, value: site.phoneDisplay, href: `tel:${site.phone}` },
+    { icon: <PhoneIcon />, label: c.office, value: site.officePhoneDisplay, href: `tel:${site.officePhone}` },
     { icon: <MailIcon />, label: c.email, value: site.email, href: `mailto:${site.email}` },
-    { icon: <PinIcon />, label: c.location, value: t.address, href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(site.mapQuery)}&hl=${locale}` },
+    { icon: <PinIcon />, label: c.location, value: t.address, href: mapLink(site.mapQuery, locale) },
+    { icon: <PinIcon />, label: c.tz, value: `${t.tzAddress} · ${site.tzPhoneDisplay}`, href: mapLink(site.tzMapQuery, locale) },
   ];
 
   return (

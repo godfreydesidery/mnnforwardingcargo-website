@@ -8,13 +8,14 @@ const nextConfig: NextConfig = {
     // so unknown addresses get one shared 404 page (src/app/global-not-found.tsx).
     globalNotFound: true,
   },
-  // The cargo pages came from the MTG website, where the choice of air or sea was at
-  // /cargo. Here it is the home page. Links the MTG website forwards still land right.
+  // Older addresses: /cargo (from the MTG website), and the order and freight forms,
+  // which are now one quote form on /air-cargo and one on /sea-cargo. MNN no longer
+  // buys goods for customers, so the old order forms lead to the quote forms too.
   async redirects() {
     return [
       { source: "/:lang(en|sw)/cargo", destination: "/:lang", permanent: true },
-      { source: "/:lang(en|sw)/air-cargo", destination: "/:lang#air", permanent: true },
-      { source: "/:lang(en|sw)/sea-cargo", destination: "/:lang#sea", permanent: true },
+      { source: "/:lang(en|sw)/air-cargo/:form(order|freight)", destination: "/:lang/air-cargo", permanent: true },
+      { source: "/:lang(en|sw)/sea-cargo/:form(order|freight)", destination: "/:lang/sea-cargo", permanent: true },
     ];
   },
   images: {

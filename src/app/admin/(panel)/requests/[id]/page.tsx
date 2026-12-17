@@ -8,16 +8,22 @@ import {
   cargoReference,
   cargoTitle,
   CONTAINER_LABELS,
+  containerSummary,
   formatFreight,
   formatKg,
   freightTotals,
+  LOAD_LABELS,
   lineVolume,
+  PALLET_LABELS,
+  SERVICE_LABELS,
   VOLUME_DIVISOR,
   whatsappNumber,
   type CargoMode,
   type CargoRequest,
+  type ContainerItem,
   type FreightItem,
   type OrderItem,
+  type PalletItem,
 } from "@/lib/cargo";
 import { MailIcon, PhoneIcon, WhatsAppIcon } from "@/components/icons";
 import { secondaryButton } from "../../../ui";
@@ -31,13 +37,13 @@ const box = "rounded-2xl border border-line bg-white p-4 sm:p-6";
 // Opening lines for replies, in the language the customer used on the website.
 const replyText = {
   en: {
-    whatsapp: (name: string, ref: string, mode: CargoMode) => `Hello ${name}, this is MNN Forwarding Cargo about your ${mode} cargo request ${ref}.`,
-    subject: (ref: string, mode: CargoMode) => `${ref}: your ${mode} cargo request – MNN Forwarding Cargo`,
+    whatsapp: (name: string, ref: string, mode: CargoMode) => `Hello ${name}, this is MNN Forwarding about your ${mode} cargo request ${ref}.`,
+    subject: (ref: string, mode: CargoMode) => `${ref}: your ${mode} cargo quote – MNN Forwarding`,
   },
   sw: {
     whatsapp: (name: string, ref: string, mode: CargoMode) =>
-      `Habari ${name}, ni MNN Forwarding Cargo kuhusu ombi lako la mzigo wa ${mode === "sea" ? "meli" : "ndege"} ${ref}.`,
-    subject: (ref: string, mode: CargoMode) => `${ref}: ombi lako la mzigo wa ${mode === "sea" ? "meli" : "ndege"} – MNN Forwarding Cargo`,
+      `Habari ${name}, ni MNN Forwarding kuhusu ombi lako la mzigo wa ${mode === "sea" ? "meli" : "ndege"} ${ref}.`,
+    subject: (ref: string, mode: CargoMode) => `${ref}: bei ya mzigo wako wa ${mode === "sea" ? "meli" : "ndege"} – MNN Forwarding`,
   },
 };
 
@@ -78,7 +84,7 @@ export default async function AdminRequestPage(props: PageProps<"/admin/requests
       <Link href="/admin/requests" className="text-sm font-semibold text-navy-600 hover:underline">← All requests</Link>
       <div className="mb-5 mt-2 flex flex-wrap items-center gap-2">
         <h1 className="text-2xl font-black text-ink">{ref}</h1>
-        <KindBadge mode={request.mode} kind={request.kind} />
+        <KindBadge mode={request.mode} kind={request.kind} service={request.service} load_type={request.load_type} />
         <StatusBadge status={request.status} />
         <span className="w-full text-sm text-muted">
           {cargoTitle(request.mode, request.kind)} · sent {formatWhen(request.created_at)} ·{" "}
@@ -105,6 +111,8 @@ export default async function AdminRequestPage(props: PageProps<"/admin/requests
 
         {request.kind === "order" ? (
           <OrderItems items={request.items as OrderItem[]} photoLinks={photoLinks} />
+        ) : request.load_type === "container" ? (
+          <ContainerItems request={request} />
         ) : (
           <FreightItems request={request} />
         )}
@@ -160,22 +168,59 @@ function OrderItems({ items, photoLinks }: { items: OrderItem[]; photoLinks: Map
   );
 }
 
+/** Route, plus the air service and drop-off point, or the sea load type. */
+function RouteFacts({ request }: { request: CargoRequest }) {
+  const facts = [
+    request.service && ["Service", SERVICE_LABELS[request.service]],
+    request.dropoff && ["Drop-off", request.dropoff],
+    request.load_type && ["Load", LOAD_LABELS[request.load_type]],
+    request.container && ["Container", CONTAINER_LABELS[request.container]],
+  ].filter((f): f is string[] => Boolean(f));
+  return (
+    <>
+      <p className="mt-2 text-lg font-bold text-navy-700">
+        {request.from_place} <span className="text-muted">→</span> {request.to_place}
+      </p>
+      {facts.map(([label, value]) => (
+        <p key={label} className="mt-1 text-sm text-ink">
+          {label}: <strong>{value}</strong>
+        </p>
+      ))}
+    </>
+  );
+}
+
+function ContainerItems({ request }: { request: CargoRequest }) {
+  const items = request.items as ContainerItem[];
+  return (
+    <section className={box}>
+      <h2 className="font-bold text-ink">Cargo</h2>
+      <RouteFacts request={request} />
+      <ul className="mt-3 divide-y divide-line">
+        {items.map((item, i) => (
+          <li key={i} className="flex items-start justify-between gap-3 py-2.5">
+            <span>
+              <span className="block font-semibold text-ink">{CONTAINER_LABELS[item.container]}</span>
+              <span className="block text-sm text-muted">{item.description}{item.weight ? ` · about ${formatKg(item.weight)} per container` : ""}</span>
+            </span>
+            <span className="shrink-0 rounded-lg bg-navy-50 px-2.5 py-1 text-sm font-bold text-navy-800">× {item.count}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 rounded-xl bg-leaf-50 p-3 font-bold text-ink ring-2 ring-leaf-500">{containerSummary(items)}</p>
+    </section>
+  );
+}
+
 function FreightItems({ request }: { request: CargoRequest }) {
-  const items = request.items as FreightItem[];
+  const items = request.items as (FreightItem | PalletItem)[];
   const mode = request.mode;
   const totals = freightTotals(items, mode);
   const sea = mode === "sea";
   return (
     <section className={box}>
       <h2 className="font-bold text-ink">Cargo</h2>
-      <p className="mt-2 text-lg font-bold text-navy-700">
-        {request.from_place} <span className="text-muted">→</span> {request.to_place}
-      </p>
-      {request.container && (
-        <p className="mt-1 text-sm text-ink">
-          Container: <strong>{CONTAINER_LABELS[request.container]}</strong>
-        </p>
-      )}
+      <RouteFacts request={request} />
       <div className="mt-3 overflow-x-auto">
         <table className="w-full min-w-[34rem] text-left text-sm">
           <thead className="text-xs uppercase tracking-wider text-muted">
@@ -190,7 +235,10 @@ function FreightItems({ request }: { request: CargoRequest }) {
           <tbody className="divide-y divide-line">
             {items.map((item, i) => (
               <tr key={i}>
-                <td className="py-2 pr-3 font-medium text-ink">{item.description}</td>
+                <td className="py-2 pr-3 font-medium text-ink">
+                  {item.description}
+                  {"pallet" in item && <span className="block text-xs font-normal text-muted">{PALLET_LABELS[item.pallet]}</span>}
+                </td>
                 <td className="py-2 pr-3 text-right">{item.pieces}</td>
                 <td className="py-2 pr-3 text-right">{item.length} × {item.width} × {item.height}</td>
                 <td className="py-2 pr-3 text-right">{item.weight}</td>
