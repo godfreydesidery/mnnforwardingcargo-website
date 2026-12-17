@@ -5,14 +5,14 @@ import type { Email } from "./cargo-emails";
 // Email is sent through Resend (resend.com) with a plain HTTPS call.
 // Settings (Vercel → Settings → Environment Variables; see .env.example):
 //   RESEND_API_KEY  turns email on. Without it nothing is sent and requests still save.
-//   EMAIL_FROM      sender, e.g. "MNN Forwarding Cargo <requests@mnnforwardingcargo.com>" (its domain must be verified in Resend)
+//   EMAIL_FROM      sender, e.g. "MNN Forwarding <requests@mnnforwardingcargo.com>" (its domain must be verified in Resend)
 //   EMAIL_TO        who at MNN gets new requests; several allowed, separated by commas
 const API_URL = process.env.RESEND_API_URL ?? "https://api.resend.com/emails";
 
 export const emailSettings = {
   enabled: Boolean(process.env.RESEND_API_KEY),
   // Until MNN has its own domain in Resend, it sends from MTG's verified domain.
-  from: process.env.EMAIL_FROM?.trim() || "MNN Forwarding Cargo <orders@mtgsuppliers.com>",
+  from: process.env.EMAIL_FROM?.trim() || "MNN Forwarding <orders@mtgsuppliers.com>",
   to: (process.env.EMAIL_TO ?? site.email).split(",").map((a) => a.trim()).filter(Boolean),
 };
 

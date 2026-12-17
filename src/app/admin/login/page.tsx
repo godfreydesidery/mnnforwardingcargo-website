@@ -10,10 +10,10 @@ export default function LoginPage(props: PageProps<"/admin/login">) {
   return (
     <main className="grid flex-1 place-items-center px-4 py-16">
       <div className="w-full max-w-sm">
-        <div className="mb-8 flex justify-center"><Logo href="/" label="MNN Forwarding Cargo website" className="h-14 w-auto" /></div>
+        <div className="mb-8 flex justify-center"><Logo href="/" label="MNN Forwarding website" className="h-14 w-auto" /></div>
         <div className="rounded-2xl border border-line bg-white p-6 shadow-sm">
           <h1 className="text-xl font-black text-ink">Admin login</h1>
-          <p className="mt-1 text-sm text-muted">Manage the cargo requests from the website.</p>
+          <p className="mt-1 text-sm text-muted">Manage the cargo quote requests and air rates.</p>
           {!isSupabaseConfigured && (
             <p className="mt-4 rounded-lg bg-navy-50 p-3 text-sm text-navy-800">
               The database is not connected yet. Add the Supabase keys to <code>.env.local</code> (see README.md).

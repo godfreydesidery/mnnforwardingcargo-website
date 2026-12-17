@@ -1,18 +1,21 @@
 @import "tailwindcss";
 
-/* Brand colours: for now the same navy and green as MTG. Change them here for MNN's own brand. */
+/* Brand colours, from MNN's logo: black ship, orange swoosh and lettering, blue wave.
+   "navy" is the dark colour (menu bar, footer, headings), "leaf" the orange accent.
+   leaf-600 is a deeper orange than the logo, so white text on buttons stays easy to read. */
 @theme {
-  --color-navy-50: #eef3fa;
-  --color-navy-100: #d4e0f1;
-  --color-navy-600: #0b3f8c;
-  --color-navy-700: #04306e;
-  --color-navy-800: #03275a;
-  --color-navy-900: #021a3d;
-  --color-leaf-50: #eef8ea;
-  --color-leaf-100: #d2edc8;
-  --color-leaf-500: #2c9a12;
-  --color-leaf-600: #147806;
-  --color-leaf-700: #0f5f04;
+  --color-navy-50: #f1f3f6;
+  --color-navy-100: #d9dee6;
+  --color-navy-600: #2f3a4b;
+  --color-navy-700: #1f2836;
+  --color-navy-800: #161d28;
+  --color-navy-900: #0d1219;
+  --color-leaf-50: #fff4e8;
+  --color-leaf-100: #ffe1bf;
+  --color-leaf-500: #e27b16;
+  --color-leaf-600: #bf5700;
+  --color-leaf-700: #994500;
+  --color-sky-wave: #009fe3;
   --color-ink: #13203a;
   --color-muted: #5b6780;
   --color-line: #e3e8f0;

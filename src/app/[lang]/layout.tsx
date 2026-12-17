@@ -17,18 +17,18 @@ export async function generateMetadata(props: LayoutProps<"/[lang]">): Promise<M
   const t = dictionaries[isLocale(lang) ? lang : defaultLocale];
   return {
     metadataBase: new URL(site.url),
-    title: { default: `${site.name} | Dar es Salaam`, template: `%s | ${site.shortName}` },
+    title: { default: `${site.name} | Air & sea cargo UK to Tanzania`, template: `%s | ${site.name}` },
     description: t.siteDescription,
     alternates: { canonical: `/${lang}`, languages: { en: "/en", sw: "/sw", "x-default": `/${defaultLocale}` } },
     openGraph: {
       siteName: site.name,
       type: "website",
-      locale: lang === "sw" ? "sw_TZ" : "en_TZ",
+      locale: lang === "sw" ? "sw_TZ" : "en_GB",
     },
   };
 }
 
-export const viewport: Viewport = { themeColor: "#0c3573" };
+export const viewport: Viewport = { themeColor: "#161d28" };
 
 export default async function SiteLayout({ children, params }: LayoutProps<"/[lang]">) {
   const { lang } = await params;
