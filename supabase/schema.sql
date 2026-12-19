@@ -3,7 +3,7 @@
 -- Dashboard -> SQL Editor -> New query -> paste -> Run.
 -- Safe to re-run, and safe next to MTG's own schema: everything below either
 -- already exists there (admins, cargo requests, cargo photos; this file brings
--- cargo requests up to date) or is MNN's own (air rates, keepalive, MNN's admin login).
+-- cargo requests up to date) or is MNN's own (air rates, Mkulima Shop, keepalive, MNN's admin login).
 
 -- ---------------------------------------------------------------------------
 -- Admins: only users listed here can see and manage the cargo requests.
@@ -270,6 +270,178 @@ create policy "admins update air settings" on public.mnn_air_settings
 
 grant select on public.mnn_air_settings to anon, authenticated;
 grant update on public.mnn_air_settings to authenticated;
+
+
+-- ---------------------------------------------------------------------------
+-- Mkulima Shop: MNN's own products and orders. They have nothing to do with the
+-- MTG shop's products and shop_orders tables. The owner edits the products at
+-- /admin/products.
+-- ---------------------------------------------------------------------------
+create table if not exists public.mnn_products (
+  id uuid primary key default gen_random_uuid(),
+  slug text not null unique,
+  name text not null,
+  kind text not null default 'ready' check (kind in ('ready', 'order')),   -- 'ready' = Shop now, 'order' = Products by order (fruit etc.)
+  currency text not null default 'GBP' check (currency in ('GBP', 'TZS')),
+  price numeric(14, 2) check (price is null or price > 0),                 -- null = "Ask for the price"
+  unit text not null default '',                                           -- what the price is for, e.g. 'kg', 'box'
+  description text not null default '',
+  description_sw text,                                                     -- Swahili (optional; English is used if empty)
+  images text[] not null default '{}',                                     -- paths in the mnn-product-photos bucket; first = main photo
+  available boolean not null default true,                                 -- false = shown, but can't be ordered now
+  is_visible boolean not null default true,                                -- false = hidden from the website
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists mnn_products_created_idx on public.mnn_products (created_at desc);
+
+drop trigger if exists mnn_products_touch on public.mnn_products;
+create trigger mnn_products_touch before update on public.mnn_products
+  for each row execute function public.touch_updated_at();
+
+alter table public.mnn_products enable row level security;
+
+drop policy if exists "visible mnn products are public" on public.mnn_products;
+create policy "visible mnn products are public" on public.mnn_products
+  for select to anon, authenticated using (is_visible or public.is_admin());
+
+drop policy if exists "admins insert mnn products" on public.mnn_products;
+create policy "admins insert mnn products" on public.mnn_products
+  for insert to authenticated with check (public.is_admin());
+
+drop policy if exists "admins update mnn products" on public.mnn_products;
+create policy "admins update mnn products" on public.mnn_products
+  for update to authenticated using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "admins delete mnn products" on public.mnn_products;
+create policy "admins delete mnn products" on public.mnn_products
+  for delete to authenticated using (public.is_admin());
+
+grant select on public.mnn_products to anon, authenticated;
+grant insert, update, delete on public.mnn_products to authenticated;
+
+-- Product photos: anyone can see them, only admins can add or delete them.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('mnn-product-photos', 'mnn-product-photos', true, 5242880, array['image/jpeg'])
+on conflict (id) do nothing;
+
+drop policy if exists "admins upload mnn product photos" on storage.objects;
+create policy "admins upload mnn product photos" on storage.objects
+  for insert to authenticated with check (bucket_id = 'mnn-product-photos' and public.is_admin());
+
+drop policy if exists "admins read mnn product photos" on storage.objects;
+create policy "admins read mnn product photos" on storage.objects
+  for select to authenticated using (bucket_id = 'mnn-product-photos' and public.is_admin());
+
+drop policy if exists "admins delete mnn product photos" on storage.objects;
+create policy "admins delete mnn product photos" on storage.objects
+  for delete to authenticated using (bucket_id = 'mnn-product-photos' and public.is_admin());
+
+-- Orders: one product each, sent from the product's page. Payment and delivery are
+-- agreed with the customer afterwards. Customers never touch the table directly:
+-- the website calls submit_mnn_shop_order(). Only admins can read or change orders.
+create table if not exists public.mnn_shop_orders (
+  id bigint generated always as identity (start with 1001) primary key,    -- shown as MS-1001
+  status text not null default 'new' check (status in ('new', 'in_progress', 'done', 'cancelled')),
+  product_id uuid references public.mnn_products (id) on delete set null,
+  product_name text not null,                                              -- name, kind and price as they were when ordered
+  kind text not null check (kind in ('ready', 'order')),
+  currency text not null check (currency in ('GBP', 'TZS')),
+  unit text not null default '',
+  price numeric(14, 2),
+  qty int not null check (qty between 1 and 1000),
+  total numeric(17, 2),                                                    -- null when the product had no price
+  name text not null,
+  phone text not null,
+  email text not null,
+  locale text not null default 'en',
+  notes text not null default '',
+  admin_notes text not null default '',                                    -- MNN's own notes, never shown to the customer
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists mnn_shop_orders_created_idx on public.mnn_shop_orders (created_at desc);
+create index if not exists mnn_shop_orders_status_idx on public.mnn_shop_orders (status);
+
+drop trigger if exists mnn_shop_orders_touch on public.mnn_shop_orders;
+create trigger mnn_shop_orders_touch before update on public.mnn_shop_orders
+  for each row execute function public.touch_updated_at();
+
+alter table public.mnn_shop_orders enable row level security;
+
+drop policy if exists "admins read mnn shop orders" on public.mnn_shop_orders;
+create policy "admins read mnn shop orders" on public.mnn_shop_orders
+  for select to authenticated using (public.is_admin());
+
+drop policy if exists "admins update mnn shop orders" on public.mnn_shop_orders;
+create policy "admins update mnn shop orders" on public.mnn_shop_orders
+  for update to authenticated using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "admins delete mnn shop orders" on public.mnn_shop_orders;
+create policy "admins delete mnn shop orders" on public.mnn_shop_orders
+  for delete to authenticated using (public.is_admin());
+
+grant select, update, delete on public.mnn_shop_orders to authenticated;
+
+-- Places an order. The price comes from the products table, so a price changed in the
+-- browser has no effect. Fails with "unavailable" if the product is hidden, not
+-- available or deleted. Returns the saved order (what the emails need).
+create or replace function public.submit_mnn_shop_order(
+  p_product_id uuid,
+  p_qty int,
+  p_name text,
+  p_phone text,
+  p_email text,
+  p_locale text,
+  p_notes text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  product public.mnn_products;
+  saved public.mnn_shop_orders;
+begin
+  if p_qty is null or p_qty not between 1 and 1000 then raise exception 'invalid qty'; end if;
+  if char_length(coalesce(trim(p_name), '')) not between 2 and 120 then raise exception 'invalid name'; end if;
+  if char_length(coalesce(trim(p_phone), '')) not between 7 and 30 then raise exception 'invalid phone'; end if;
+  if char_length(coalesce(p_email, '')) > 200 or coalesce(p_email, '') !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then
+    raise exception 'invalid email';
+  end if;
+  if char_length(coalesce(p_notes, '')) > 2000 then raise exception 'invalid notes'; end if;
+
+  -- A simple brake on floods: at most 5 orders per phone or email in 10 minutes.
+  if (select count(*) from public.mnn_shop_orders
+      where created_at > now() - interval '10 minutes'
+        and (phone = trim(p_phone) or lower(email) = lower(trim(p_email)))) >= 5 then
+    raise exception 'too many requests';
+  end if;
+
+  select * into product from public.mnn_products where id = p_product_id and is_visible and available;
+  if not found then raise exception 'unavailable'; end if;
+
+  insert into public.mnn_shop_orders
+    (product_id, product_name, kind, currency, unit, price, qty, total, name, phone, email, locale, notes)
+  values (
+    product.id, product.name, product.kind, product.currency, product.unit, product.price, p_qty, product.price * p_qty,
+    trim(p_name),
+    trim(p_phone),
+    lower(trim(p_email)),
+    case when p_locale = 'sw' then 'sw' else 'en' end,
+    coalesce(trim(p_notes), '')
+  )
+  returning * into saved;
+
+  return to_jsonb(saved) - 'admin_notes' - 'status' - 'created_at' - 'updated_at';
+end;
+$$;
+
+revoke execute on function public.submit_mnn_shop_order(uuid, int, text, text, text, text, text) from public;
+grant execute on function public.submit_mnn_shop_order(uuid, int, text, text, text, text, text) to anon, authenticated;
 
 
 -- ---------------------------------------------------------------------------

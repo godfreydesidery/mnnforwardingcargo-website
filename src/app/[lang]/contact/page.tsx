@@ -22,7 +22,6 @@ export default async function ContactPage() {
     { icon: <PhoneIcon />, label: c.office, value: site.officePhoneDisplay, href: `tel:${site.officePhone}` },
     { icon: <MailIcon />, label: c.email, value: site.email, href: `mailto:${site.email}` },
     { icon: <PinIcon />, label: c.location, value: t.address, href: mapLink(site.mapQuery, locale) },
-    { icon: <PinIcon />, label: c.tz, value: `${t.tzAddress} · ${site.tzPhoneDisplay}`, href: mapLink(site.tzMapQuery, locale) },
   ];
 
   return (

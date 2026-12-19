@@ -3,19 +3,19 @@
 import Link from "@/components/app-link";
 import { usePathname, useSearchParams } from "next/navigation";
 import type { Locale } from "@/lib/i18n";
-import { site } from "@/lib/site";
 
-type Labels = { home: string; air: string; sea: string; shop: string; contact: string };
+type Labels = { home: string; shop: string; byOrder: string; air: string; sea: string; contact: string };
 type Variant = "bar" | "menu";
 
-// "Mkulima Shop" is MNN's online shop, which runs on the MTG website (another site).
-function items(locale: Locale, labels: Labels): { href: string; label: string; active: (pathname: string) => boolean; external?: boolean }[] {
+// The Mkulima Shop pages first. Cargo is only reached from this menu.
+function items(locale: Locale, labels: Labels): { href: string; label: string; active: (pathname: string) => boolean }[] {
   const under = (prefix: string) => (pathname: string) => pathname.startsWith(prefix);
   return [
     { href: `/${locale}`, label: labels.home, active: (pathname) => pathname === `/${locale}` },
+    { href: `/${locale}/by-order`, label: labels.byOrder, active: under(`/${locale}/by-order`) },
+    { href: `/${locale}/shop`, label: labels.shop, active: under(`/${locale}/shop`) },
     { href: `/${locale}/air-cargo`, label: labels.air, active: under(`/${locale}/air-cargo`) },
     { href: `/${locale}/sea-cargo`, label: labels.sea, active: under(`/${locale}/sea-cargo`) },
-    { href: site.shopUrl, label: labels.shop, active: () => false, external: true },
     { href: `/${locale}/contact`, label: labels.contact, active: under(`/${locale}/contact`) },
   ];
 }
@@ -38,21 +38,16 @@ const styles: Record<Variant, { base: string; active: string; idle: string }> = 
 /** Plain links, shown for the split second before the current page is known. */
 export function PlainNavLinks({ locale, labels, variant }: { locale: Locale; labels: Labels; variant: Variant }) {
   const s = styles[variant];
-  return items(locale, labels).map(({ href, label, external }) =>
-    external ? (
-      <a key={href} href={href} className={`${s.base} ${s.idle}`}>{label}</a>
-    ) : (
-      <Link key={href} href={href} className={`${s.base} ${s.idle}`}>{label}</Link>
-    ),
-  );
+  return items(locale, labels).map(({ href, label }) => (
+    <Link key={href} href={href} className={`${s.base} ${s.idle}`}>{label}</Link>
+  ));
 }
 
 /** Highlights the page you're on. Must sit inside <Suspense> (it reads the URL). */
 export function NavLinks({ locale, labels, variant }: { locale: Locale; labels: Labels; variant: Variant }) {
   const pathname = usePathname();
   const s = styles[variant];
-  return items(locale, labels).map(({ href, label, active: isActive, external }) => {
-    if (external) return <a key={href} href={href} className={`${s.base} ${s.idle}`}>{label}</a>;
+  return items(locale, labels).map(({ href, label, active: isActive }) => {
     const active = isActive(pathname);
     return (
       <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`${s.base} ${active ? s.active : s.idle}`}>
