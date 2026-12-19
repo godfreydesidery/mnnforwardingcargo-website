@@ -3,7 +3,6 @@
 import { useRef, useState, type ReactNode } from "react";
 import {
   AIR_DESTINATIONS,
-  AIR_ORIGINS,
   AIR_SERVICES,
   formatKg,
   freightTotals,
@@ -11,7 +10,6 @@ import {
   MAX_PIECE_KG,
   MAX_SIZE_CM,
   type AirDestination,
-  type AirOrigin,
   type AirService,
 } from "@/lib/cargo";
 import { airEstimate, formatGbp, type AirRates } from "@/lib/air-rates";
@@ -24,17 +22,12 @@ type Field = Exclude<keyof Row, "id">;
 
 const emptyRow = (id: number): Row => ({ id, description: "", pieces: "1", length: "", width: "", height: "", weight: "" });
 
-// Values of the drop-off choice that aren't one of the admin's drop-off points (saved in English, for the admin).
-const COLLECT = "Collection requested";
-const UNSURE = "Not decided yet";
-
-/** Air Cargo quote: UK or USA to Dar es Salaam or Zanzibar, standard or express, with a price estimate. */
+/** Air Cargo quote: UK to Dar es Salaam or Zanzibar, standard or express, with a price estimate. */
 export function AirForm({ locale, t, rates }: { locale: Locale; t: CargoText; rates: AirRates }) {
   const a = t.air;
   const fr = t.freight;
   const nextId = useRef(2);
   const [rows, setRows] = useState<Row[]>(() => [emptyRow(1)]);
-  const [origin, setOrigin] = useState<AirOrigin>("uk");
   const [destination, setDestination] = useState<AirDestination>("dar");
   const [service, setService] = useState<AirService>("standard");
 
@@ -44,7 +37,6 @@ export function AirForm({ locale, t, rates }: { locale: Locale; t: CargoText; ra
   const removeRow = (id: number) => setRows((list) => (list.length === 1 ? [emptyRow(nextId.current++)] : list.filter((r) => r.id !== id)));
   const reset = () => {
     setRows([emptyRow(nextId.current++)]);
-    setOrigin("uk");
     setDestination("dar");
     setService("standard");
   };
@@ -53,7 +45,7 @@ export function AirForm({ locale, t, rates }: { locale: Locale; t: CargoText; ra
     rows.map((r) => ({ pieces: Number(r.pieces), length: Number(r.length), width: Number(r.width), height: Number(r.height), weight: Number(r.weight) })),
     "air",
   );
-  const estimate = airEstimate(rates, origin, destination, service, totals.chargeable);
+  const estimate = airEstimate(rates, destination, service, totals.chargeable);
   const items = rows.map((r) => ({ description: r.description, pieces: r.pieces, length: r.length, width: r.width, height: r.height, weight: r.weight }));
 
   const number = (row: Row, field: Field, label: string, opts: { whole?: boolean; max: number }) => (
@@ -78,11 +70,7 @@ export function AirForm({ locale, t, rates }: { locale: Locale; t: CargoText; ra
       <section className={card}>
         <h2 className="text-lg font-bold text-ink">{a.routeTitle}</h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <Choice legend={a.origin} required={t.form.required}>
-            {AIR_ORIGINS.map((o) => (
-              <Option key={o} name="origin" value={o} checked={origin === o} onChange={() => setOrigin(o)} title={a.origins[o]} />
-            ))}
-          </Choice>
+          <FixedOrigin label={a.origin} place={t.originPlace} />
           <Choice legend={a.destination} required={t.form.required}>
             {AIR_DESTINATIONS.map((d) => (
               <Option key={d} name="destination" value={d} checked={destination === d} onChange={() => setDestination(d)} title={a.destinations[d]} />
@@ -104,17 +92,13 @@ export function AirForm({ locale, t, rates }: { locale: Locale; t: CargoText; ra
             ))}
           </Choice>
         </div>
-        {origin === "uk" && (
-          <label className="mt-4 block">
-            <span className={fieldLabel}>{a.dropoff}</span>
-            <select name="dropoff" defaultValue={rates.dropoff_points[0] ?? UNSURE} className={input}>
-              {rates.dropoff_points.map((p) => <option key={p} value={p}>{p}</option>)}
-              <option value={COLLECT}>{a.dropoffCollect}</option>
-              <option value={UNSURE}>{a.dropoffUnsure}</option>
-            </select>
-            <span className={hint}>{a.dropoffHint}</span>
-          </label>
-        )}
+        <label className="mt-4 flex cursor-pointer items-start gap-3">
+          <input type="checkbox" name="collect" className="mt-1 size-4 accent-leaf-600" />
+          <span>
+            <span className="block font-semibold text-ink">{a.collect}</span>
+            <span className={hint}>{a.collectHint}</span>
+          </span>
+        </label>
       </section>
 
       <section className={card}>
@@ -181,6 +165,16 @@ export function AirForm({ locale, t, rates }: { locale: Locale; t: CargoText; ra
         </div>
       </section>
     </CargoForm>
+  );
+}
+
+/** Where the cargo leaves from: always the UK, so it is shown but can't be changed. */
+export function FixedOrigin({ label, place }: { label: string; place: string }) {
+  return (
+    <div>
+      <span className={fieldLabel}>{label}</span>
+      <p className="rounded-xl border border-line bg-paper/60 p-3 font-semibold text-ink">{place}</p>
+    </div>
   );
 }
 

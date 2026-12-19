@@ -7,6 +7,7 @@ import {
   CARGO_PHOTO_BUCKET,
   cargoReference,
   cargoTitle,
+  COLLECTION_REQUESTED,
   CONTAINER_LABELS,
   containerSummary,
   formatFreight,
@@ -168,11 +169,11 @@ function OrderItems({ items, photoLinks }: { items: OrderItem[]; photoLinks: Map
   );
 }
 
-/** Route, plus the air service and drop-off point, or the sea load type. */
+/** Route, plus the air service and collection (or an older request's drop-off point), or the sea load type. */
 function RouteFacts({ request }: { request: CargoRequest }) {
   const facts = [
     request.service && ["Service", SERVICE_LABELS[request.service]],
-    request.dropoff && ["Drop-off", request.dropoff],
+    request.dropoff && [request.dropoff === COLLECTION_REQUESTED ? "Collection" : "Drop-off", request.dropoff === COLLECTION_REQUESTED ? "Requested" : request.dropoff],
     request.load_type && ["Load", LOAD_LABELS[request.load_type]],
     request.container && ["Container", CONTAINER_LABELS[request.container]],
   ].filter((f): f is string[] => Boolean(f));

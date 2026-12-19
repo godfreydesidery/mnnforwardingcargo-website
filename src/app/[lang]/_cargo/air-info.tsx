@@ -1,11 +1,11 @@
 import { formatDay, formatDayTime, formatGbp } from "@/lib/air-rates";
 import type { PublicAirRates } from "@/lib/air-rates-server";
 import type { Dictionary, Locale } from "@/lib/i18n";
-import { PinIcon, PlaneIcon } from "@/components/icons";
+import { PlaneIcon } from "@/components/icons";
 
-const box = "rounded-2xl border border-line bg-white p-4 sm:p-5";
+const box = "rounded-2xl border border-line p-4 sm:p-5";
 
-/** Rates per kg, minimum weights, the next flight and the drop-off points (Air Cargo page). */
+/** Rates per kg, minimum weights, and the next flight (Air Cargo page). */
 export function AirInfo({ rates, locale, t }: { rates: PublicAirRates; locale: Locale; t: Dictionary }) {
   const a = t.cargo.air;
   const rateCards = [
@@ -17,7 +17,7 @@ export function AirInfo({ rates, locale, t }: { rates: PublicAirRates; locale: L
 
   return (
     <div className="space-y-4">
-      <section className={box} aria-labelledby="rates-title">
+      <section className={`${box} bg-white`} aria-labelledby="rates-title">
         <h2 id="rates-title" className="font-bold text-ink">{a.ratesTitle}</h2>
         <ul className="mt-3 space-y-2">
           {rateCards.map((r) => (
@@ -34,10 +34,9 @@ export function AirInfo({ rates, locale, t }: { rates: PublicAirRates; locale: L
           ))}
         </ul>
         <h3 className="mt-4 text-sm font-bold text-ink">{a.minimumsTitle}</h3>
-        <dl className="mt-2 grid grid-cols-3 gap-2 text-center">
+        <dl className="mt-2 grid grid-cols-2 gap-2 text-center">
           {[
             [a.minUk, rates.min_uk],
-            [a.minUsa, rates.min_usa],
             [a.minExpress, rates.min_express],
           ].map(([label, value]) => (
             <div key={label} className="rounded-lg bg-paper p-2">
@@ -70,20 +69,6 @@ export function AirInfo({ rates, locale, t }: { rates: PublicAirRates; locale: L
         )}
         {rates.scheduleUpcoming && <p className="mt-3 text-xs text-navy-100">{a.weekly}</p>}
       </section>
-
-      {rates.dropoff_points.length > 0 && (
-        <section className={box} aria-labelledby="dropoff-title">
-          <h2 id="dropoff-title" className="font-bold text-ink">{a.dropoffTitle}</h2>
-          <p className="mt-1 text-sm text-muted">{a.dropoffText}</p>
-          <ul className="mt-3 space-y-1.5">
-            {rates.dropoff_points.map((p) => (
-              <li key={p} className="flex items-center gap-2 text-sm font-semibold text-ink">
-                <PinIcon className="size-4 shrink-0 text-leaf-600" /> {p}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
 
       <p className="rounded-xl bg-red-50 px-3 py-2.5 text-sm font-semibold text-red-800">{t.cargo.dangerous}</p>
     </div>

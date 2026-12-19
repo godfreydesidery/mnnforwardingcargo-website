@@ -15,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-/** Air Cargo: rates, the next flight and drop-off points, then the quote form. */
+/** Air Cargo: rates and the next flight, then the quote form. */
 export default async function AirCargoPage() {
   const [{ locale, t }, rates] = await Promise.all([getI18n(), getAirRates()]);
   return (

@@ -5,7 +5,7 @@ import { isSupabaseConfigured } from "./supabase/env";
 import { DEFAULT_AIR_RATES, type AirRates } from "./air-rates";
 
 export const AIR_RATE_COLUMNS =
-  "rate_dar, rate_zanzibar, rate_express, min_uk, min_usa, min_express, departure_date, arrival_date, closing_at, dropoff_points";
+  "rate_dar, rate_zanzibar, rate_express, min_uk, min_express, departure_date, arrival_date, closing_at";
 
 /** Turns a database row (numbers may arrive as strings) into AirRates. */
 export function toAirRates(row: Record<string, unknown> | null): AirRates {
@@ -15,18 +15,15 @@ export function toAirRates(row: Record<string, unknown> | null): AirRates {
     return Number.isFinite(n) && n > 0 ? n : (DEFAULT_AIR_RATES[key] as number);
   };
   const str = (key: string) => (typeof row[key] === "string" && row[key] ? (row[key] as string) : null);
-  const points = Array.isArray(row.dropoff_points) ? row.dropoff_points.filter((p): p is string => typeof p === "string" && p.trim() !== "") : [];
   return {
     rate_dar: num("rate_dar"),
     rate_zanzibar: num("rate_zanzibar"),
     rate_express: num("rate_express"),
     min_uk: num("min_uk"),
-    min_usa: num("min_usa"),
     min_express: num("min_express"),
     departure_date: str("departure_date"),
     arrival_date: str("arrival_date"),
     closing_at: str("closing_at"),
-    dropoff_points: points,
   };
 }
 

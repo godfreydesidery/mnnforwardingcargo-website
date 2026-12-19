@@ -77,13 +77,12 @@ export async function deleteCargoRequest(id: number) {
 // ---------------------------------------------------------------------------
 // Air rates and the next flight (/admin/rates)
 // ---------------------------------------------------------------------------
-const RATE_FIELDS = ["rate_dar", "rate_zanzibar", "rate_express", "min_uk", "min_usa", "min_express"] as const;
+const RATE_FIELDS = ["rate_dar", "rate_zanzibar", "rate_express", "min_uk", "min_express"] as const;
 const RATE_NAMES: Record<(typeof RATE_FIELDS)[number], string> = {
   rate_dar: "the Dar es Salaam rate",
   rate_zanzibar: "the Zanzibar rate",
   rate_express: "the express rate",
   min_uk: "the UK minimum",
-  min_usa: "the USA minimum",
   min_express: "the express minimum",
 };
 
@@ -108,11 +107,6 @@ export async function saveAirRates(_prev: FormState, formData: FormData): Promis
   if (departure && arrival && arrival < departure) {
     return { error: "The arrival date is before the departure date." };
   }
-  values.dropoff_points = String(formData.get("dropoff_points") ?? "")
-    .split("\n")
-    .map((p) => p.trim().slice(0, 120))
-    .filter(Boolean)
-    .slice(0, 20);
 
   const { error } = await supabase.from("mnn_air_settings").update(values).eq("id", 1);
   if (error) return { error: `Could not save: ${error.message}` };

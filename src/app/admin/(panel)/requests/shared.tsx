@@ -1,5 +1,6 @@
 import {
   CARGO_STATUSES,
+  COLLECTION_REQUESTED,
   CONTAINER_LABELS,
   containerSummary,
   formatCbm,
@@ -54,6 +55,6 @@ export function summary(request: CargoRequest) {
   const totals = freightTotals(request.items as FreightItem[], request.mode);
   if (request.load_type === "pallet") return `${route} · ${totals.pieces} pallet${totals.pieces === 1 ? "" : "s"} · ${formatCbm(totals.volume)} · ${formatKg(totals.actual)}`;
   const container = request.container ? ` · ${CONTAINER_LABELS[request.container]}` : "";
-  const dropoff = request.dropoff ? ` · drop-off ${request.dropoff}` : "";
+  const dropoff = !request.dropoff ? "" : request.dropoff === COLLECTION_REQUESTED ? " · collection requested" : ` · drop-off ${request.dropoff}`;
   return `${route}${container}${dropoff} · ${totals.pieces} pcs · ${formatFreight(totals.chargeable, request.mode)} chargeable`;
 }

@@ -40,9 +40,8 @@ export function RatesForm({ rates }: { rates: AirRates }) {
 
       <section className={box}>
         <h2 className="font-bold text-ink">Minimum weight charged</h2>
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2">
           {number("min_uk", "From the UK", "kg")}
-          {number("min_usa", "From the USA", "kg")}
           {number("min_express", "Express", "kg")}
         </div>
       </section>
@@ -54,18 +53,10 @@ export function RatesForm({ rates }: { rates: AirRates }) {
           {date("departure_date", "Departs")}
           {date("arrival_date", "Arrives")}
           <label className="block">
-            <span className="mb-1 block text-sm font-semibold text-ink">Last drop-off (UK time)</span>
+            <span className="mb-1 block text-sm font-semibold text-ink">Cargo cut-off (UK time)</span>
             <input name="closing_at" type="datetime-local" defaultValue={rates.closing_at?.slice(0, 16) ?? ""} className={inputClass} />
           </label>
         </div>
-      </section>
-
-      <section className={box}>
-        <h2 className="font-bold text-ink">Drop-off points in the UK</h2>
-        <label className="block">
-          <span className="mb-1 block text-sm text-muted">One per line. Customers pick one in the quote form.</span>
-          <textarea name="dropoff_points" rows={4} defaultValue={rates.dropoff_points.join("\n")} className={`${inputClass} h-auto py-3`} />
-        </label>
       </section>
 
       {state?.error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-medium text-red-800">{state.error}</p>}

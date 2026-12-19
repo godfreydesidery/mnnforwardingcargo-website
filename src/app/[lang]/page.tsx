@@ -7,7 +7,7 @@ import { formatGbp } from "@/lib/air-rates";
 import { formatDay } from "@/lib/air-rates";
 import { mapLink, site, whatsappLink } from "@/lib/site";
 import { PageTransition } from "@/components/page-transition";
-import { ArrowRightIcon, MailIcon, PinIcon, PlaneIcon, ShipIcon, StoreIcon, TruckIcon, WhatsAppIcon } from "@/components/icons";
+import { ArrowRightIcon, MailIcon, PinIcon, PlaneIcon, ShipIcon, StoreIcon, WhatsAppIcon } from "@/components/icons";
 
 /** Home: what MNN does, air and sea cargo, how it works, the Mkulima Shop, contact. */
 export default async function HomePage() {
@@ -46,11 +46,11 @@ export default async function HomePage() {
 
       {/* ---------- Service points ---------- */}
       <section className="border-b border-line bg-white">
-        <ul className="reveal mx-auto grid max-w-7xl grid-cols-1 gap-6 px-4 py-8 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="reveal mx-auto grid max-w-7xl grid-cols-1 gap-6 px-4 py-8 sm:grid-cols-3">
           {h.features.map(([title, text], i) => (
             <li key={title} className="flex items-start gap-4">
               <span className="shrink-0 text-leaf-600">
-                {[<PlaneIcon key="p" className="size-9" />, <ShipIcon key="s" className="size-9" />, <TruckIcon key="t" className="size-9" />, <MailIcon key="m" className="size-9" />][i]}
+                {[<PlaneIcon key="p" className="size-9" />, <ShipIcon key="s" className="size-9" />, <MailIcon key="m" className="size-9" />][i]}
               </span>
               <span>
                 <span className="block font-semibold text-ink">{title}</span>

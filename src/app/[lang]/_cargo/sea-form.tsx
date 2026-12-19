@@ -21,7 +21,7 @@ import {
 } from "@/lib/cargo";
 import type { Locale } from "@/lib/i18n";
 import { CargoForm, Req, type CargoText } from "./cargo-form";
-import { Choice, Option } from "./air-form";
+import { Choice, FixedOrigin, Option } from "./air-form";
 import { addButton, card, fieldLabel, hint, input, removeButton } from "@/components/form-ui";
 
 type ContainerRow = { id: number; container: ContainerSize; count: string; description: string; weight: string };
@@ -99,10 +99,7 @@ export function SeaForm({ locale, t }: { locale: Locale; t: CargoText }) {
       <section className={card}>
         <h2 className="text-lg font-bold text-ink">{s.routeTitle}</h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <label className="block">
-            <span className={fieldLabel}>{s.from} <Req label={t.form.required} /></span>
-            <input name="from" list="sea-places" required minLength={2} maxLength={120} defaultValue={s.fromDefault} className={input} />
-          </label>
+          <FixedOrigin label={s.from} place={t.originPlace} />
           <label className="block">
             <span className={fieldLabel}>{s.to} <Req label={t.form.required} /></span>
             <input name="to" list="sea-places" required minLength={2} maxLength={120} defaultValue={s.toDefault} className={input} />

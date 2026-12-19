@@ -56,7 +56,7 @@ create table if not exists public.cargo_requests (
   kind text not null check (kind in ('order', 'freight')),   -- 'freight' = ship my goods (all new requests), 'order' = old buy-for-me requests
   container text check (container in ('lcl', '20ft', '40ft', '40hc', 'unsure')),  -- old sea requests only
   service text check (service in ('standard', 'express')),   -- air: weekly flight or express
-  dropoff text,                                               -- air from the UK: where the customer drops the cargo
+  dropoff text,                                               -- air: 'Collection requested', or the drop-off point in older requests
   load_type text check (load_type in ('container', 'pallet')),  -- sea: full containers or pallets
   status text not null default 'new' check (status in ('new', 'in_progress', 'done', 'cancelled')),
   name text not null,
@@ -240,11 +240,12 @@ create table if not exists public.mnn_air_settings (
   rate_zanzibar numeric(8, 2) not null default 7.00 check (rate_zanzibar > 0),
   rate_express numeric(8, 2) not null default 9.00 check (rate_express > 0),
   min_uk numeric(8, 2) not null default 3 check (min_uk > 0),                -- minimum kg charged
-  min_usa numeric(8, 2) not null default 5 check (min_usa > 0),
+  min_usa numeric(8, 2) not null default 5 check (min_usa > 0),              -- no longer used: cargo is from the UK only
   min_express numeric(8, 2) not null default 55 check (min_express > 0),
   departure_date date,                                                       -- next flight; empty = not planned yet
   arrival_date date,
-  closing_at timestamp,                                                      -- last drop-off or collection, UK time
+  closing_at timestamp,                                                      -- cargo cut-off, UK time
+  -- no longer used: the website has no drop-off points
   dropoff_points text[] not null default '{"Birmingham","Manchester (Old Trafford)","Oxford"}',
   updated_at timestamptz not null default now()
 );

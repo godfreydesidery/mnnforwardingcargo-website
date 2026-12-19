@@ -1,6 +1,6 @@
 # MNN Forwarding: website
 
-The website of MNN Forwarding Ltd, Birmingham (UK). MNN ships customers' own goods from the UK (and the USA) to Tanzania: by air every week, or by sea on pallets or in full containers. Customers ask for a quote on the website; the owner handles the requests and sets the air rates from a phone at `/admin`.
+The website of MNN Forwarding Ltd, Birmingham (UK). MNN ships customers' own goods from the UK to Tanzania: by air every week, or by sea on pallets or in full containers. Customers ask for a quote on the website; the owner handles the requests and sets the air rates from a phone at `/admin`.
 
 MNN only provides the shipping service: it no longer buys goods abroad for customers, so the old "order" forms are gone. MNN's online shop, **Mkulima Shop**, is the MTG website (mtgsuppliers.com); this site links to it.
 
@@ -13,11 +13,11 @@ MNN only provides the shipping service: it no longer buys goods abroad for custo
 | Page | What it does |
 | --- | --- |
 | `/en`, `/sw` | Home: air and sea cargo (with the lowest air rate and the next flight), how it works, the Mkulima Shop, WhatsApp, the Birmingham office and the collection point in Dar es Salaam |
-| `/en/air-cargo` | **Air Cargo**: rates per kg (Dar es Salaam, Zanzibar, Express), minimum weights, the next flight (departs, arrives, last drop-off), UK drop-off points, and the quote form: from (UK or USA), to (Dar es Salaam or Zanzibar), standard or express, drop-off point, cargo lines (pieces, L × W × H in cm, kg per piece) with a live chargeable weight (volume weight ÷ 6000) and **price estimate in £** |
-| `/en/sea-cargo` | **Sea Cargo** quote form: from/to, then **full container** (20ft, 40ft or 40ft High Cube, how many, what's inside, weight) or **pallets** (UK 120 × 100, Euro 120 × 80 or any size, how many, height, weight) with a live total in CBM |
+| `/en/air-cargo` | **Air Cargo**: rates per kg (Dar es Salaam, Zanzibar, Express), minimum weights, the next flight (departs, arrives, cargo cut-off), and the quote form: from the UK to Dar es Salaam or Zanzibar, standard or express, an optional request to collect the cargo, cargo lines (pieces, L × W × H in cm, kg per piece) with a live chargeable weight (volume weight ÷ 6000) and **price estimate in £** |
+| `/en/sea-cargo` | **Sea Cargo** quote form: from the UK to any destination, then **full container** (20ft, 40ft or 40ft High Cube, how many, what's inside, weight) or **pallets** (UK 120 × 100, Euro 120 × 80 or any size, how many, height, weight) with a live total in CBM |
 | `/en/contact` | WhatsApp, mobile, office phone, email, the UK office on a map, the Tanzania contact |
 | `/admin` | Login, then the cargo requests: filter by status, air or sea, quotes or old orders; search by reference (`AF-` air quote, `SF-` sea quote, e.g. `SF-1001`; `AO-`/`SO-` are old buy-for-me orders), name, phone or email. Each request has WhatsApp, call and email buttons, a status (New, In progress, Done, Cancelled) and private notes. The menu shows how many are new |
-| `/admin/rates` | **Air rates**: £ per kg for Dar es Salaam, Zanzibar and Express; minimum kg (UK, USA, Express); the next flight's dates; the drop-off points. The website shows changes straight away. The next flight disappears by itself once its departure date has passed (the site then says "Flights every week") |
+| `/admin/rates` | **Air rates**: £ per kg for Dar es Salaam, Zanzibar and Express; minimum kg (UK, Express); the next flight's dates. The website shows changes straight away. The next flight disappears by itself once its departure date has passed (the site then says "Flights every week") |
 
 Old addresses still work: `/en/air-cargo/order` and `/en/air-cargo/freight` lead to `/en/air-cargo`, the sea ones to `/en/sea-cargo`, and `/en/cargo` to the home page.
 

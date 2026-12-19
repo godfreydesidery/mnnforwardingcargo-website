@@ -20,16 +20,16 @@ export const CARGO_STATUSES: { value: CargoStatus; label: string }[] = [
 ];
 
 // ---------------------------------------------------------------------------
-// Air cargo: from the UK or the USA to Dar es Salaam or Zanzibar, standard or express.
+// Air cargo: from the UK to Dar es Salaam or Zanzibar, standard or express.
 // ---------------------------------------------------------------------------
-export type AirOrigin = "uk" | "usa";
 export type AirDestination = "dar" | "zanzibar";
 export type AirService = "standard" | "express";
-export const AIR_ORIGINS: AirOrigin[] = ["uk", "usa"];
 export const AIR_DESTINATIONS: AirDestination[] = ["dar", "zanzibar"];
 export const AIR_SERVICES: AirService[] = ["standard", "express"];
-/** Saved in the request (from_place, to_place) and shown in the admin panel and MNN's emails. */
-export const AIR_ORIGIN_PLACES: Record<AirOrigin, string> = { uk: "United Kingdom", usa: "USA" };
+/** Saved in the request (from_place, to_place) and shown in the admin panel and MNN's emails. All cargo, air and sea, leaves from the UK. */
+export const ORIGIN_PLACE = "United Kingdom";
+/** Saved in dropoff when the customer asks MNN to collect. Older requests hold a drop-off point instead. */
+export const COLLECTION_REQUESTED = "Collection requested";
 export const AIR_DESTINATION_PLACES: Record<AirDestination, string> = { dar: "Dar es Salaam, Tanzania", zanzibar: "Zanzibar, Tanzania" };
 export const SERVICE_LABELS: Record<AirService, string> = { standard: "Standard (weekly flight)", express: "Express (24 hours)" };
 
@@ -221,7 +221,7 @@ export type CargoError =
   | "notConfigured"
   | "generic";
 
-/** What both forms send. Air quotes fill origin/destination/service/dropoff; sea quotes fill load. */
+/** What both forms send. Air quotes fill destination/service/dropoff; sea quotes fill load. */
 export type CargoSubmission = {
   mode: CargoMode;
   name: string;
@@ -232,7 +232,6 @@ export type CargoSubmission = {
   to: string;
   notes: string;
   /** Air only. */
-  origin: AirOrigin | null;
   destination: AirDestination | null;
   service: AirService | null;
   dropoff: string | null;
@@ -341,21 +340,18 @@ export function checkSubmission(mode: CargoMode, formData: FormData): { data: Ca
   const okCount = (list: unknown[] | null) => list && list.length > 0 && list.length <= MAX_ITEMS;
 
   if (mode === "air") {
-    const origin = pick(AIR_ORIGINS, formData.get("origin"));
     const destination = pick(AIR_DESTINATIONS, formData.get("destination"));
-    if (!origin || !destination) return { error: "route" };
+    if (!destination) return { error: "route" };
     const service = pick(AIR_SERVICES, formData.get("service"));
     if (!service) return { error: "service" };
-    // Drop-off points are in the UK only.
-    const dropoff = origin === "uk" ? text(formData.get("dropoff"), 120) || null : null;
+    const dropoff = formData.get("collect") === "on" ? COLLECTION_REQUESTED : null;
     const items = checkFreightItems(raw);
     if (!okCount(items)) return { error: "items" };
     return {
       data: {
         ...base,
-        from: AIR_ORIGIN_PLACES[origin],
+        from: ORIGIN_PLACE,
         to: AIR_DESTINATION_PLACES[destination],
-        origin,
         destination,
         service,
         dropoff,
@@ -365,14 +361,13 @@ export function checkSubmission(mode: CargoMode, formData: FormData): { data: Ca
     };
   }
 
-  const from = text(formData.get("from"), 120);
   const to = text(formData.get("to"), 120);
-  if (from.length < 2 || to.length < 2) return { error: "route" };
+  if (to.length < 2) return { error: "route" };
   const load = pick(SEA_LOADS, formData.get("load"));
   if (!load) return { error: "load" };
   const items = load === "pallet" ? checkPalletItems(raw) : checkContainerItems(raw);
   if (!okCount(items)) return { error: "items" };
   return {
-    data: { ...base, from, to, origin: null, destination: null, service: null, dropoff: null, load, items: items! },
+    data: { ...base, from: ORIGIN_PLACE, to, destination: null, service: null, dropoff: null, load, items: items! },
   };
 }

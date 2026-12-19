@@ -1,8 +1,8 @@
-// Air cargo rates, minimum weights, the next flight and the drop-off points.
+// Air cargo rates, minimum weights and the next flight.
 // The owner changes them at /admin/rates; the website reads them with getAirRates()
 // (src/lib/air-rates-server.ts). Plain values and sums only, so forms can use them too.
 
-import type { AirDestination, AirOrigin, AirService } from "./cargo";
+import type { AirDestination, AirService } from "./cargo";
 
 export type AirRates = {
   /** £ per kg. */
@@ -11,14 +11,12 @@ export type AirRates = {
   rate_express: number;
   /** Minimum kg charged. */
   min_uk: number;
-  min_usa: number;
   min_express: number;
   /** Next flight, "2026-12-12". Empty when not planned yet. */
   departure_date: string | null;
   arrival_date: string | null;
-  /** Last moment to drop off or have cargo collected, UK time, "2026-12-10T13:00". */
+  /** Last moment to hand over cargo for this flight, UK time, "2026-12-10T13:00". */
   closing_at: string | null;
-  dropoff_points: string[];
 };
 
 /** The values on MNN's flyer. Used until the database is connected. */
@@ -27,26 +25,24 @@ export const DEFAULT_AIR_RATES: AirRates = {
   rate_zanzibar: 7,
   rate_express: 9,
   min_uk: 3,
-  min_usa: 5,
   min_express: 55,
   departure_date: null,
   arrival_date: null,
   closing_at: null,
-  dropoff_points: ["Birmingham", "Manchester (Old Trafford)", "Oxford"],
 };
 
 /** The rate and minimum weight that apply to one shipment. */
-export function airTariff(rates: AirRates, origin: AirOrigin, destination: AirDestination, service: AirService) {
+export function airTariff(rates: AirRates, destination: AirDestination, service: AirService) {
   if (service === "express") return { rate: rates.rate_express, minimum: rates.min_express };
   return {
     rate: destination === "zanzibar" ? rates.rate_zanzibar : rates.rate_dar,
-    minimum: origin === "usa" ? rates.min_usa : rates.min_uk,
+    minimum: rates.min_uk,
   };
 }
 
 /** Estimated price in £: the chargeable weight (at least the minimum) × the rate per kg. */
-export function airEstimate(rates: AirRates, origin: AirOrigin, destination: AirDestination, service: AirService, chargeableKg: number) {
-  const { rate, minimum } = airTariff(rates, origin, destination, service);
+export function airEstimate(rates: AirRates, destination: AirDestination, service: AirService, chargeableKg: number) {
+  const { rate, minimum } = airTariff(rates, destination, service);
   const billedKg = chargeableKg > 0 ? Math.max(chargeableKg, minimum) : 0;
   return { rate, minimum, billedKg, cost: Math.round(billedKg * rate * 100) / 100, minimumApplied: chargeableKg > 0 && chargeableKg < minimum };
 }

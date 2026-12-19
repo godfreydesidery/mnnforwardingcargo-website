@@ -32,9 +32,9 @@ const size = (i: FreightItem) => `${i.length} × ${i.width} × ${i.height}`;
 
 /** Air only: the price estimate the customer saw on the form. */
 function estimateFor(r: SavedRequest, rates: AirRates | null) {
-  if (r.mode !== "air" || !rates || !r.origin || !r.destination || !r.service) return null;
+  if (r.mode !== "air" || !rates || !r.destination || !r.service) return null;
   const totals = freightTotals(r.items as FreightItem[], "air");
-  return { totals, ...airEstimate(rates, r.origin, r.destination, r.service, totals.chargeable) };
+  return { totals, ...airEstimate(rates, r.destination, r.service, totals.chargeable) };
 }
 
 // ---------------------------------------------------------------------------
@@ -55,10 +55,10 @@ export function teamEmail(r: SavedRequest, to: string[], rates: AirRates | null)
     .map(([k, v]) => `<tr>${cell(`<span style="color:${MUTED};">${k}</span>`, "width:90px;")}${cell(v)}</tr>`)
     .join("");
 
-  // Route, service and drop-off (air) or load type (sea), as label/value pairs.
+  // Route, service and collection (air) or load type (sea), as label/value pairs.
   const facts: [string, string][] = [["Route", route]];
   if (r.service) facts.push(["Service", SERVICE_LABELS[r.service]]);
-  if (r.dropoff) facts.push(["Drop-off", r.dropoff]);
+  if (r.dropoff) facts.push(["Collection", "Requested by the customer"]);
   if (r.load) facts.push(["Load", LOAD_LABELS[r.load]]);
   const factsHtml = facts.map(([k, v]) => `<p style="margin:0 0 6px;">${k}: <strong>${esc(v)}</strong></p>`).join("");
   const factsText = facts.map(([k, v]) => `${k}: ${oneLine(v)}`).join("\n");
@@ -161,7 +161,7 @@ export function customerEmail(r: SavedRequest, replyTo: string[], rates: AirRate
 
   const facts: [string, string][] = [];
   if (r.service) facts.push([e.service, dict.cargo.air.services[r.service][0]]);
-  if (r.dropoff) facts.push([e.dropoff, r.dropoff]);
+  if (r.dropoff) facts.push([e.collection, e.collectionRequested]);
 
   let lines: string[];
   let total = "";
