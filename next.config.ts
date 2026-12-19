@@ -8,18 +8,18 @@ const nextConfig: NextConfig = {
     // so unknown addresses get one shared 404 page (src/app/global-not-found.tsx).
     globalNotFound: true,
   },
-  // Older addresses: /cargo (from the MTG website), and the order and freight forms,
+  // Older addresses: /cargo, and the order and freight forms,
   // which are now one quote form on /air-cargo and one on /sea-cargo. MNN no longer
   // buys goods for customers, so the old order forms lead to the quote forms too.
   async redirects() {
     return [
-      { source: "/:lang(en|sw)/cargo", destination: "/:lang", permanent: true },
+      { source: "/:lang(en|sw)/cargo", destination: "/:lang/air-cargo", permanent: false },
       { source: "/:lang(en|sw)/air-cargo/:form(order|freight)", destination: "/:lang/air-cargo", permanent: true },
       { source: "/:lang(en|sw)/sea-cargo/:form(order|freight)", destination: "/:lang/sea-cargo", permanent: true },
     ];
   },
   images: {
-    // Customers' photos are already shrunk to ~1200px in the browser before upload,
+    // Photos are already shrunk to ~1200px in the browser before upload,
     // so they are served straight from Supabase Storage (no image-optimisation quota used).
     unoptimized: true,
   },

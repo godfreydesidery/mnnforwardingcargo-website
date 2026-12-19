@@ -4,6 +4,7 @@ import { getAirRates } from "@/lib/air-rates-server";
 import { PageTransition } from "@/components/page-transition";
 import { CargoPageHeader } from "../_cargo/page-header";
 import { AirInfo } from "../_cargo/air-info";
+import { CargoSteps } from "../_cargo/steps";
 import { AirForm } from "../_cargo/air-form";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -30,6 +31,7 @@ export default async function AirCargoPage() {
           <AirForm locale={locale} t={t.cargo} rates={rates} />
         </div>
       </div>
+      <CargoSteps t={t} />
     </PageTransition>
   );
 }

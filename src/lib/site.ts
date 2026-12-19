@@ -14,13 +14,6 @@ export const site = {
   email: "info@mnnforwardingcargo.com",
   area: "Birmingham", // the written address is in each language's text (address in src/lib/i18n.ts)
   mapQuery: "Mount Street Business Centre, Birmingham B7 5RD, United Kingdom",
-  // Where customers collect their cargo in Tanzania (MTG's office in Kijitonyama, as on MNN's flyer).
-  tzPhoneDisplay: "+255 688 523 141",
-  tzPhone: "+255688523141",
-  tzEmail: "info@mtgsuppliers.com",
-  tzMapQuery: "Mpakani A, Kijitonyama, Dar es Salaam, Tanzania",
-  // Mkulima Shop: MNN's online shop, run on the MTG website.
-  shopUrl: "https://mtgsuppliers.com",
   url: (process.env.NEXT_PUBLIC_SITE_URL ?? "https://mnnforwardingcargo.com").replace(/\/$/, ""),
 };
 

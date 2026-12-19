@@ -3,10 +3,21 @@
 import { useActionState, useTransition } from "react";
 import { Spinner } from "@/components/spinner";
 import { CARGO_STATUSES, type CargoStatus } from "@/lib/cargo";
-import { deleteCargoRequest, updateCargoRequest } from "../../../actions";
+import { deleteCargoRequest, updateCargoRequest, type FormState } from "../../../actions";
 import { dangerButton, inputClass, primaryButton } from "../../../ui";
 
-/** Status, MNN's own notes, and delete, for one cargo request. */
+type FollowUpProps = {
+  status: CargoStatus;
+  adminNotes: string;
+  /** What it is called on the page: "request" or "order". */
+  noun: string;
+  notesPlaceholder: string;
+  confirmDelete: string;
+  save: (prev: FormState, formData: FormData) => Promise<FormState>;
+  remove: () => Promise<void>;
+};
+
+/** Cargo requests: status, notes and delete. */
 export function RequestControls({
   id,
   status,
@@ -18,12 +29,27 @@ export function RequestControls({
   adminNotes: string;
   reference: string;
 }) {
-  const [state, action, saving] = useActionState(updateCargoRequest.bind(null, id), undefined);
+  return (
+    <FollowUp
+      status={status}
+      adminNotes={adminNotes}
+      noun="request"
+      notesPlaceholder="e.g. Quoted £120 by email on 6 Dec. Waiting for payment."
+      confirmDelete={`Delete request ${reference} and its photos permanently?`}
+      save={updateCargoRequest.bind(null, id)}
+      remove={() => deleteCargoRequest(id)}
+    />
+  );
+}
+
+/** Status, MNN's own notes, and delete. Shared by cargo requests and shop orders. */
+export function FollowUp({ status, adminNotes, noun, notesPlaceholder, confirmDelete, save, remove }: FollowUpProps) {
+  const [state, action, saving] = useActionState(save, undefined);
   const [deleting, startDelete] = useTransition();
 
-  const remove = () => {
-    if (confirm(`Delete request ${reference} and its photos permanently?\n\nTip: set the status to "Cancelled" instead to keep a record.`)) {
-      startDelete(() => deleteCargoRequest(id));
+  const onDelete = () => {
+    if (confirm(`${confirmDelete}\n\nTip: set the status to "Cancelled" instead to keep a record.`)) {
+      startDelete(() => remove());
     }
   };
 
@@ -52,7 +78,7 @@ export function RequestControls({
             rows={4}
             defaultValue={adminNotes}
             maxLength={5000}
-            placeholder="e.g. Quoted TSh 450,000 by email on 6 Dec. Waiting for payment."
+            placeholder={notesPlaceholder}
             className={`${inputClass} h-auto py-3`}
           />
         </label>
@@ -62,8 +88,8 @@ export function RequestControls({
           <button type="submit" disabled={saving} className={primaryButton}>
             {saving ? <><Spinner /> Saving…</> : "Save"}
           </button>
-          <button type="button" onClick={remove} disabled={deleting} className={dangerButton}>
-            {deleting ? <><Spinner /> Deleting…</> : "Delete request"}
+          <button type="button" onClick={onDelete} disabled={deleting} className={dangerButton}>
+            {deleting ? <><Spinner /> Deleting…</> : `Delete ${noun}`}
           </button>
         </div>
       </form>
