@@ -17,7 +17,7 @@ export async function generateMetadata(props: LayoutProps<"/[lang]">): Promise<M
   const t = dictionaries[isLocale(lang) ? lang : defaultLocale];
   return {
     metadataBase: new URL(site.url),
-    title: { default: `${site.name} | Air & sea cargo UK to Tanzania`, template: `%s | ${site.name}` },
+    title: { default: `Mkulima Shop | ${site.name}`, template: `%s | ${site.name}` },
     description: t.siteDescription,
     alternates: { canonical: `/${lang}`, languages: { en: "/en", sw: "/sw", "x-default": `/${defaultLocale}` } },
     openGraph: {

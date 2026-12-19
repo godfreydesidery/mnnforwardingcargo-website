@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getI18n } from "@/lib/locale";
 import { PageTransition } from "@/components/page-transition";
 import { CargoPageHeader } from "../_cargo/page-header";
+import { CargoSteps } from "../_cargo/steps";
 import { SeaForm } from "../_cargo/sea-form";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -23,6 +24,7 @@ export default async function SeaCargoPage() {
         <SeaForm locale={locale} t={t.cargo} />
         <p className="mt-5 rounded-xl bg-red-50 px-3 py-2.5 text-sm font-semibold text-red-800">{t.cargo.dangerous}</p>
       </div>
+      <CargoSteps t={t} />
     </PageTransition>
   );
 }

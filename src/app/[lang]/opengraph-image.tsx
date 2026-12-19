@@ -17,7 +17,7 @@ export default async function OpengraphImage() {
         {/* eslint-disable-next-line @next/next/no-img-element -- rendered to a PNG, not a page */}
         <img src={src} width={420} height={361} alt="" />
         <div style={{ display: "flex", flexDirection: "column", width: 600 }}>
-          <div style={{ fontSize: 56, fontWeight: 800, color: "#0d1219", lineHeight: 1.15 }}>Air and sea cargo from the UK to Tanzania</div>
+          <div style={{ fontSize: 56, fontWeight: 800, color: "#0d1219", lineHeight: 1.15 }}>Mkulima Shop: fresh products by order, and ready now</div>
           <div style={{ fontSize: 30, color: "#5b6780", marginTop: 28 }}>{`Birmingham · ${site.phoneDisplay}`}</div>
         </div>
       </div>

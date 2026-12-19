@@ -43,7 +43,7 @@ export async function SiteHeader() {
         <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-3 lg:py-4">
           <Logo href={`/${locale}`} label={t.logoLabel} />
           <a
-            href={whatsappLink(t.msg.quote)}
+            href={whatsappLink(t.msg.question)}
             className="ml-auto hidden items-center gap-3 rounded-lg border border-line px-4 py-2 hover:border-leaf-500 md:flex"
           >
             <span className="grid size-10 place-items-center rounded-full bg-leaf-50 text-leaf-600"><WhatsAppIcon /></span>
@@ -89,7 +89,7 @@ function MobileMenu({ locale, t }: { locale: Locale; t: Awaited<ReturnType<typeo
           <NavLinks locale={locale} labels={t.nav} variant="menu" />
         </Suspense>
       </nav>
-      <a href={whatsappLink(t.msg.quote)} className="mt-4 flex items-center justify-center gap-2 rounded-lg bg-leaf-600 py-3 font-semibold text-white">
+      <a href={whatsappLink(t.msg.question)} className="mt-4 flex items-center justify-center gap-2 rounded-lg bg-leaf-600 py-3 font-semibold text-white">
         <WhatsAppIcon /> {t.header.askOn}
       </a>
     </Disclosure>

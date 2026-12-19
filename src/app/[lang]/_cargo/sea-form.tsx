@@ -20,7 +20,8 @@ import {
   type SeaLoad,
 } from "@/lib/cargo";
 import type { Locale } from "@/lib/i18n";
-import { CargoForm, Req, type CargoText } from "./cargo-form";
+import { Req } from "@/components/req";
+import { CargoForm, type CargoText } from "./cargo-form";
 import { Choice, FixedOrigin, Option } from "./air-form";
 import { addButton, card, fieldLabel, hint, input, removeButton } from "@/components/form-ui";
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState, startTransition, type ReactNode } from "react";
+import { Req } from "@/components/req";
 import { Spinner } from "@/components/spinner";
 import { WhatsAppIcon } from "@/components/icons";
 import { whatsappLink } from "@/lib/site";
@@ -164,14 +165,5 @@ function Form({ mode, locale, t, items, onReset, children }: Props) {
         <p className="text-xs text-muted">{f.privacy}</p>
       </div>
     </form>
-  );
-}
-
-/** The red star after a required field's label. */
-export function Req({ label }: { label: string }) {
-  return (
-    <span className="text-red-700" title={label}>
-      *<span className="sr-only"> ({label})</span>
-    </span>
   );
 }
