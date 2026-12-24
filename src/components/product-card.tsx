@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "@/components/app-link";
 import { StoreIcon, WhatsAppIcon } from "@/components/icons";
 import type { Dictionary, Locale } from "@/lib/i18n";
-import { formatPrice, photoUrl, type Product } from "@/lib/products";
+import { formatKg, formatMoney, formatPrice, onSale, photoUrl, salePercent, type Product } from "@/lib/products";
 import { whatsappLink } from "@/lib/site";
 
 export function ProductCard({ product, locale, t }: { product: Product; locale: Locale; t: Dictionary }) {
@@ -31,10 +31,19 @@ export function ProductCard({ product, locale, t }: { product: Product; locale: 
         >
           {!product.available ? t.product.unavailable : product.kind === "order" ? t.product.byOrder : t.product.ready}
         </span>
+        {onSale(product) && (
+          <span className="absolute right-2.5 top-2.5 rounded-full bg-red-600 px-2.5 py-1 text-[11px] font-bold text-white">
+            {t.product.sale} −{salePercent(product)}%
+          </span>
+        )}
       </div>
       <div className="flex flex-1 flex-col gap-1 p-3.5">
         <h3 className="line-clamp-2 text-[15px] font-semibold leading-snug text-ink group-hover:text-leaf-700">{product.name}</h3>
-        <p className="mt-auto font-extrabold text-leaf-700">{formatPrice(product, t.product.askPrice)}</p>
+        <p className="mt-auto flex flex-wrap items-baseline gap-x-2">
+          <span className="font-extrabold text-leaf-700">{formatPrice(product, t.product.askPrice)}</span>
+          {onSale(product) && <s className="text-sm text-muted">{formatMoney(product.old_price, product.currency)}</s>}
+        </p>
+        {product.weight_kg != null && <p className="text-xs font-semibold text-muted">{formatKg(product.weight_kg)}</p>}
       </div>
     </Link>
   );

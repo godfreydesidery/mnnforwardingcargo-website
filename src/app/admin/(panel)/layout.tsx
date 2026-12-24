@@ -46,7 +46,10 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
 async function NewCount({ table }: { table: "mnn_shop_orders" | "cargo_requests" }) {
   if (!isSupabaseConfigured) return null;
   const supabase = await createSessionClient();
-  const { count } = await supabase.from(table).select("id", { count: "exact", head: true }).eq("status", "new");
+  let query = supabase.from(table).select("id", { count: "exact", head: true }).eq("status", "new");
+  // Shop orders whose payment was never finished are not waiting for MNN.
+  if (table === "mnn_shop_orders") query = query.neq("payment_status", "unpaid");
+  const { count } = await query;
   if (!count) return null;
   return (
     <span className="grid h-5 min-w-5 place-items-center rounded-full bg-leaf-500 px-1.5 text-[11px] font-bold leading-none text-white">

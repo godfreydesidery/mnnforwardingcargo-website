@@ -20,7 +20,7 @@ export default async function AdminProductsPage(props: PageProps<"/admin/product
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-black text-ink">Products</h1>
-          <p className="text-sm text-muted">Everything in the Mkulima Shop on the website.</p>
+          <p className="text-sm text-muted">Everything in the Organic Farm Shop on the website.</p>
         </div>
         <Link href="/admin/products/new" className={primaryButton}>+ Add product</Link>
       </div>

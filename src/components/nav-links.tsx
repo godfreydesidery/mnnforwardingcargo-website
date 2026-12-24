@@ -7,13 +7,13 @@ import type { Locale } from "@/lib/i18n";
 type Labels = { home: string; shop: string; byOrder: string; air: string; sea: string; contact: string };
 type Variant = "bar" | "menu";
 
-// The Mkulima Shop pages first. Cargo is only reached from this menu.
+// The Organic Farm Shop pages first (For Order, then Buy Now). Cargo is only reached from this menu.
 function items(locale: Locale, labels: Labels): { href: string; label: string; active: (pathname: string) => boolean }[] {
   const under = (prefix: string) => (pathname: string) => pathname.startsWith(prefix);
   return [
     { href: `/${locale}`, label: labels.home, active: (pathname) => pathname === `/${locale}` },
-    { href: `/${locale}/by-order`, label: labels.byOrder, active: under(`/${locale}/by-order`) },
-    { href: `/${locale}/shop`, label: labels.shop, active: under(`/${locale}/shop`) },
+    { href: `/${locale}/for-order`, label: labels.byOrder, active: under(`/${locale}/for-order`) },
+    { href: `/${locale}/buy-now`, label: labels.shop, active: under(`/${locale}/buy-now`) },
     { href: `/${locale}/air-cargo`, label: labels.air, active: under(`/${locale}/air-cargo`) },
     { href: `/${locale}/sea-cargo`, label: labels.sea, active: under(`/${locale}/sea-cargo`) },
     { href: `/${locale}/contact`, label: labels.contact, active: under(`/${locale}/contact`) },

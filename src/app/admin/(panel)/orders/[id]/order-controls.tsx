@@ -11,7 +11,7 @@ export function OrderControls({ id, status, adminNotes, reference }: { id: numbe
       status={status}
       adminNotes={adminNotes}
       noun="order"
-      notesPlaceholder="e.g. Paid on 6 Dec. Delivery agreed for Saturday."
+      notesPlaceholder="e.g. Delivery agreed for Saturday. Avocados arrive on the 12 Jan flight."
       confirmDelete={`Delete order ${reference} permanently?`}
       save={updateShopOrder.bind(null, id)}
       remove={() => deleteShopOrder(id)}

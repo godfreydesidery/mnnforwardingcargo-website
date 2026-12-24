@@ -11,7 +11,7 @@ export const site = {
   // UK office line
   officePhoneDisplay: "+44 121 408 7088",
   officePhone: "+441214087088",
-  email: "info@mnnforwardingcargo.com",
+  email: "info@mnnsuppliers.com",
   area: "Birmingham", // the written address is in each language's text (address in src/lib/i18n.ts)
   mapQuery: "Mount Street Business Centre, Birmingham B7 5RD, United Kingdom",
   url: (process.env.NEXT_PUBLIC_SITE_URL ?? "https://mnnforwardingcargo.com").replace(/\/$/, ""),

@@ -3,15 +3,16 @@ import { Logo } from "./logo";
 import { Disclosure } from "./disclosure";
 import { LangSwitch, NavLinks, PlainLangSwitch, PlainNavLinks } from "./nav-links";
 import { MenuIcon, PhoneIcon, WhatsAppIcon } from "./icons";
+import { CartLink } from "./cart-link";
 import { site, whatsappLink } from "@/lib/site";
 import { getI18n } from "@/lib/locale";
 import type { Locale } from "@/lib/i18n";
 
 // Three rows:
 //   1. orange announcement bar (message, call, language)
-//   2. logo and the WhatsApp button
+//   2. logo, the WhatsApp button and the cart
 //   3. dark menu bar with the page links and the phone number
-// On phones rows 2–3 collapse into logo + menu button.
+// On phones rows 2–3 collapse into logo + cart + menu button.
 export async function SiteHeader() {
   const { locale, t } = await getI18n();
   const h = t.header;
@@ -52,6 +53,7 @@ export async function SiteHeader() {
               <span className="block font-bold text-ink">{site.phoneDisplay}</span>
             </span>
           </a>
+          <CartLink href={`/${locale}/cart`} label={h.cart} className="ml-auto md:ml-0" />
           <MobileMenu locale={locale} t={t} />
         </div>
       </div>
@@ -79,7 +81,7 @@ export async function SiteHeader() {
 function MobileMenu({ locale, t }: { locale: Locale; t: Awaited<ReturnType<typeof getI18n>>["t"] }) {
   return (
     <Disclosure
-      className="ml-auto md:hidden"
+      className="md:hidden"
       summaryClassName="grid size-11 place-items-center rounded-lg border border-line text-ink"
       summary={<><MenuIcon className="size-6" /><span className="sr-only">{t.header.menu}</span></>}
       panelClassName="absolute inset-x-0 z-40 mt-3 max-h-[80vh] overflow-y-auto border-y border-line bg-white px-4 py-3 shadow-xl"

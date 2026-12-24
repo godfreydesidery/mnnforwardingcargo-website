@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useState, useTransition } from "react";
 import Link from "@/components/app-link";
-import { formatPrice, KIND_LABELS, photoUrl, type Product, type ProductKind } from "@/lib/products";
+import { formatKg, formatMoney, formatPrice, KIND_LABELS, onSale, photoUrl, type Product, type ProductKind } from "@/lib/products";
 import { deleteProduct, setProductVisible } from "../../actions";
 import { dangerButton, secondaryButton } from "../../ui";
 
@@ -63,11 +63,17 @@ function Row({ product }: { product: Product }) {
       </div>
       <div className="min-w-0 flex-1">
         <p className="truncate font-semibold text-ink">{product.name}</p>
-        <p className="text-sm text-muted">{formatPrice(product, "Ask for the price")}</p>
+        <p className="text-sm text-muted">
+          {formatPrice(product, "Ask for the price")}
+          {onSale(product) && <> · <s>{formatMoney(product.old_price, product.currency)}</s></>}
+          {product.weight_kg != null && ` · ${formatKg(product.weight_kg)}`}
+        </p>
         <div className="mt-1 flex flex-wrap gap-1.5 text-[11px] font-semibold">
           <span className={`rounded-full px-2 py-0.5 ${product.kind === "order" ? "bg-leaf-50 text-leaf-700" : "bg-navy-50 text-navy-800"}`}>{KIND_LABELS[product.kind]}</span>
           {!product.is_visible && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-amber-900">Hidden</span>}
           {!product.available && <span className="rounded-full bg-red-50 px-2 py-0.5 text-red-700">Not available</span>}
+          {onSale(product) && <span className="rounded-full bg-red-600 px-2 py-0.5 text-white">Sale</span>}
+          {product.currency === "TZS" && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-amber-900">Priced in TSh: set a £ price</span>}
         </div>
       </div>
       <div className="flex w-full gap-2 sm:w-auto">

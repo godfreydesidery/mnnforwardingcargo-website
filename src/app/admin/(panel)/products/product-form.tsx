@@ -4,7 +4,7 @@ import Image from "next/image";
 import { startTransition, useActionState, useRef, useState } from "react";
 import Link from "@/components/app-link";
 import { Spinner } from "@/components/spinner";
-import { CURRENCIES, CURRENCY_LABELS, photoUrl, PRODUCT_PHOTO_BUCKET, type Product } from "@/lib/products";
+import { photoUrl, PRODUCT_PHOTO_BUCKET, type Product } from "@/lib/products";
 import { resizePhoto } from "@/lib/resize-photo";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 import { saveProduct } from "../../actions";
@@ -15,8 +15,8 @@ const box = "rounded-2xl border border-line bg-white p-4 sm:p-6";
 const label = "mb-1 block text-sm font-semibold text-ink";
 
 const KIND_CHOICES = [
-  { value: "order", title: "Products by order", text: "Brought in when a customer orders: fruit, avocados and other goods that don’t keep long." },
-  { value: "ready", title: "Shop now", text: "Ready now in the online shop." },
+  { value: "order", title: "For Order", text: "Fresh produce flown in when customers order it, e.g. avocados. Sold by weight; the price includes the flight." },
+  { value: "ready", title: "Buy Now", text: "Products you already have here, ready to sell now." },
 ] as const;
 
 export function ProductForm({ product }: { product?: Product }) {
@@ -26,6 +26,7 @@ export function ProductForm({ product }: { product?: Product }) {
   const [uploadError, setUploadError] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
   const saved = product?.images ?? [];
+  const inShillings = product?.currency === "TZS";
 
   async function onFiles(files: FileList | null) {
     if (!files?.length) return;
@@ -122,21 +123,30 @@ export function ProductForm({ product }: { product?: Product }) {
           <span className={label}>Product name *</span>
           <input name="name" required maxLength={200} defaultValue={product?.name} className={inputClass} placeholder="e.g. Avocado (Parachichi)" />
         </label>
-        <div className="grid gap-4 sm:grid-cols-3">
+        {inShillings && (
+          <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+            This product was priced in shillings ({product?.price ?? "no price"}). Customers now pay by card in pounds, so enter its price in £.
+          </p>
+        )}
+        <div className="grid gap-4 sm:grid-cols-2">
           <label className="block">
-            <span className={label}>Currency *</span>
-            <select name="currency" required defaultValue={product?.currency ?? ""} className={inputClass}>
-              <option value="" disabled>Choose…</option>
-              {CURRENCIES.map((c) => <option key={c} value={c}>{CURRENCY_LABELS[c]}</option>)}
-            </select>
+            <span className={label}>Price (£)</span>
+            <input name="price" inputMode="decimal" maxLength={30} defaultValue={inShillings ? "" : (product?.price ?? "")} className={inputClass} placeholder="Empty = “Ask for the price”" />
+            <span className="mt-1 block text-xs text-muted">For Order: everything included, the flight too. Without a price it can’t be paid for online.</span>
           </label>
           <label className="block">
-            <span className={label}>Price</span>
-            <input name="price" inputMode="decimal" maxLength={30} defaultValue={product?.price ?? ""} className={inputClass} placeholder="Empty = “Ask for the price”" />
+            <span className={label}>Price before the sale (£), optional</span>
+            <input name="old_price" inputMode="decimal" maxLength={30} defaultValue={inShillings ? "" : (product?.old_price ?? "")} className={inputClass} placeholder="e.g. 50" />
+            <span className="mt-1 block text-xs text-muted">Higher than the price = shown as a sale, with this price crossed out. Empty = no sale.</span>
           </label>
           <label className="block">
             <span className={label}>Price is for one… (optional)</span>
-            <input name="unit" maxLength={40} defaultValue={product?.unit} className={inputClass} placeholder="e.g. kg, box, piece" />
+            <input name="unit" maxLength={40} defaultValue={product?.unit} className={inputClass} placeholder="e.g. box, bag, piece" />
+          </label>
+          <label className="block">
+            <span className={label}>Weight of one (kg)</span>
+            <input name="weight_kg" inputMode="decimal" maxLength={10} defaultValue={product?.weight_kg ?? ""} className={inputClass} placeholder="e.g. 10" />
+            <span className="mt-1 block text-xs text-muted">Required for For Order, e.g. 10 for a 10 kg box. Optional for Buy Now.</span>
           </label>
         </div>
         <label className="block">

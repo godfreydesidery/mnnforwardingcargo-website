@@ -3,7 +3,7 @@
 -- Dashboard -> SQL Editor -> New query -> paste -> Run.
 -- Safe to re-run, and safe next to MTG's own schema: everything below either
 -- already exists there (admins, cargo requests, cargo photos; this file brings
--- cargo requests up to date) or is MNN's own (air rates, Mkulima Shop, keepalive, MNN's admin login).
+-- cargo requests up to date) or is MNN's own (air rates, Organic Farm Shop, keepalive, MNN's admin login).
 
 -- ---------------------------------------------------------------------------
 -- Admins: only users listed here can see and manage the cargo requests.
@@ -273,7 +273,7 @@ grant update on public.mnn_air_settings to authenticated;
 
 
 -- ---------------------------------------------------------------------------
--- Mkulima Shop: MNN's own products and orders. They have nothing to do with the
+-- Organic Farm Shop: MNN's own products and orders. They have nothing to do with the
 -- MTG shop's products and shop_orders tables. The owner edits the products at
 -- /admin/products.
 -- ---------------------------------------------------------------------------
@@ -293,6 +293,15 @@ create table if not exists public.mnn_products (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+-- Added later: a sale price, and the weight of what one price buys (e.g. a 10 kg box).
+alter table public.mnn_products
+  add column if not exists old_price numeric(14, 2),                       -- the price before the sale; higher than price = "Sale" badge
+  add column if not exists weight_kg numeric(8, 2);                        -- kg in one unit; required for For Order products
+alter table public.mnn_products drop constraint if exists mnn_products_old_price_check;
+alter table public.mnn_products add constraint mnn_products_old_price_check check (old_price is null or old_price > 0);
+alter table public.mnn_products drop constraint if exists mnn_products_weight_kg_check;
+alter table public.mnn_products add constraint mnn_products_weight_kg_check check (weight_kg is null or weight_kg > 0);
 
 create index if not exists mnn_products_created_idx on public.mnn_products (created_at desc);
 
@@ -338,9 +347,11 @@ drop policy if exists "admins delete mnn product photos" on storage.objects;
 create policy "admins delete mnn product photos" on storage.objects
   for delete to authenticated using (bucket_id = 'mnn-product-photos' and public.is_admin());
 
--- Orders: one product each, sent from the product's page. Payment and delivery are
--- agreed with the customer afterwards. Customers never touch the table directly:
--- the website calls submit_mnn_shop_order(). Only admins can read or change orders.
+-- Orders. Older orders hold one product each (product_name, kind, price, qty) and were
+-- paid by arrangement. Orders from the cart hold their products in items and are paid
+-- by card through Stripe. Customers never touch the table directly: the website calls
+-- start_mnn_checkout(), and marks the order paid with its server-only key once Stripe
+-- confirms the payment. Only admins can read or change orders.
 create table if not exists public.mnn_shop_orders (
   id bigint generated always as identity (start with 1001) primary key,    -- shown as MS-1001
   status text not null default 'new' check (status in ('new', 'in_progress', 'done', 'cancelled')),
@@ -362,7 +373,23 @@ create table if not exists public.mnn_shop_orders (
   updated_at timestamptz not null default now()
 );
 
+-- Added later: the cart and card payment.
+alter table public.mnn_shop_orders
+  add column if not exists items jsonb not null default '[]',              -- product_id, name, kind, unit, weight_kg, price, qty, total
+  add column if not exists total_weight_kg numeric(10, 2),                 -- kg of For Order products, if they have a weight
+  add column if not exists payment_status text not null default 'none',    -- 'none' = from before card payment, then 'unpaid' or 'paid'
+  add column if not exists paid_at timestamptz,
+  add column if not exists stripe_session_id text;
+alter table public.mnn_shop_orders
+  alter column product_name drop not null,
+  alter column kind drop not null,
+  alter column qty drop not null;
+alter table public.mnn_shop_orders drop constraint if exists mnn_shop_orders_payment_status_check;
+alter table public.mnn_shop_orders add constraint mnn_shop_orders_payment_status_check
+  check (payment_status in ('none', 'unpaid', 'paid'));
+
 create index if not exists mnn_shop_orders_created_idx on public.mnn_shop_orders (created_at desc);
+create index if not exists mnn_shop_orders_payment_idx on public.mnn_shop_orders (payment_status);
 create index if not exists mnn_shop_orders_status_idx on public.mnn_shop_orders (status);
 
 drop trigger if exists mnn_shop_orders_touch on public.mnn_shop_orders;
@@ -384,13 +411,19 @@ create policy "admins delete mnn shop orders" on public.mnn_shop_orders
   for delete to authenticated using (public.is_admin());
 
 grant select, update, delete on public.mnn_shop_orders to authenticated;
+-- The website's server marks orders paid with the secret key (SUPABASE_SECRET_KEY).
+grant select, update on public.mnn_shop_orders to service_role;
 
--- Places an order. The price comes from the products table, so a price changed in the
--- browser has no effect. Fails with "unavailable" if the product is hidden, not
--- available or deleted. Returns the saved order (what the emails need).
-create or replace function public.submit_mnn_shop_order(
-  p_product_id uuid,
-  p_qty int,
+-- The old one-product order form is gone: orders now come from the cart.
+drop function if exists public.submit_mnn_shop_order(uuid, int, text, text, text, text, text);
+
+-- Starts a card payment for the cart: saves an unpaid order and returns it, and the
+-- website then opens Stripe's payment page for its total. p_items is
+-- [{"id": product id, "qty": 1..1000}, ...]. Prices, names and weights come from the
+-- products table, so nothing changed in the browser has any effect. Fails with
+-- "unavailable" if a product is hidden, not available, has no price or is not in pounds.
+create or replace function public.start_mnn_checkout(
+  p_items jsonb,
   p_name text,
   p_phone text,
   p_email text,
@@ -403,10 +436,21 @@ security definer
 set search_path = ''
 as $$
 declare
+  entry jsonb;
   product public.mnn_products;
+  n_qty int;
+  lines jsonb := '[]';
+  sum_total numeric(17, 2) := 0;
+  sum_weight numeric(10, 2) := 0;
+  has_weight boolean := false;
   saved public.mnn_shop_orders;
 begin
-  if p_qty is null or p_qty not between 1 and 1000 then raise exception 'invalid qty'; end if;
+  if jsonb_typeof(p_items) is distinct from 'array' or jsonb_array_length(p_items) not between 1 and 50 then
+    raise exception 'invalid cart';
+  end if;
+  if (select count(distinct e ->> 'id') from jsonb_array_elements(p_items) e) <> jsonb_array_length(p_items) then
+    raise exception 'invalid cart';
+  end if;
   if char_length(coalesce(trim(p_name), '')) not between 2 and 120 then raise exception 'invalid name'; end if;
   if char_length(coalesce(trim(p_phone), '')) not between 7 and 30 then raise exception 'invalid phone'; end if;
   if char_length(coalesce(p_email, '')) > 200 or coalesce(p_email, '') !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then
@@ -414,20 +458,52 @@ begin
   end if;
   if char_length(coalesce(p_notes, '')) > 2000 then raise exception 'invalid notes'; end if;
 
-  -- A simple brake on floods: at most 5 orders per phone or email in 10 minutes.
+  -- A simple brake on floods: at most 8 checkouts per phone or email in 10 minutes
+  -- (a few more than before, as a cancelled payment and a retry each count).
   if (select count(*) from public.mnn_shop_orders
       where created_at > now() - interval '10 minutes'
-        and (phone = trim(p_phone) or lower(email) = lower(trim(p_email)))) >= 5 then
+        and (phone = trim(p_phone) or lower(email) = lower(trim(p_email)))) >= 8 then
     raise exception 'too many requests';
   end if;
 
-  select * into product from public.mnn_products where id = p_product_id and is_visible and available;
-  if not found then raise exception 'unavailable'; end if;
+  for entry in select value from jsonb_array_elements(p_items) loop
+    if coalesce(entry ->> 'id', '') !~ '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$'
+       or jsonb_typeof(entry -> 'qty') is distinct from 'number'
+       or (entry ->> 'qty')::numeric not between 1 and 1000
+       or (entry ->> 'qty')::numeric <> trunc((entry ->> 'qty')::numeric) then
+      raise exception 'invalid cart';
+    end if;
+    n_qty := (entry ->> 'qty')::int;
+
+    select * into product from public.mnn_products
+      where id = (entry ->> 'id')::uuid and is_visible and available and currency = 'GBP' and price is not null;
+    if not found then raise exception 'unavailable'; end if;
+
+    lines := lines || jsonb_build_array(jsonb_build_object(
+      'product_id', product.id,
+      'name', product.name,
+      'kind', product.kind,
+      'unit', product.unit,
+      'weight_kg', product.weight_kg,
+      'price', product.price,
+      'qty', n_qty,
+      'total', product.price * n_qty
+    ));
+    sum_total := sum_total + product.price * n_qty;
+    if product.kind = 'order' and product.weight_kg is not null then
+      sum_weight := sum_weight + product.weight_kg * n_qty;
+      has_weight := true;
+    end if;
+  end loop;
 
   insert into public.mnn_shop_orders
-    (product_id, product_name, kind, currency, unit, price, qty, total, name, phone, email, locale, notes)
+    (currency, items, total, total_weight_kg, payment_status, name, phone, email, locale, notes)
   values (
-    product.id, product.name, product.kind, product.currency, product.unit, product.price, p_qty, product.price * p_qty,
+    'GBP',
+    lines,
+    sum_total,
+    case when has_weight then sum_weight end,
+    'unpaid',
     trim(p_name),
     trim(p_phone),
     lower(trim(p_email)),
@@ -436,12 +512,12 @@ begin
   )
   returning * into saved;
 
-  return to_jsonb(saved) - 'admin_notes' - 'status' - 'created_at' - 'updated_at';
+  return to_jsonb(saved) - 'admin_notes' - 'updated_at' - 'stripe_session_id';
 end;
 $$;
 
-revoke execute on function public.submit_mnn_shop_order(uuid, int, text, text, text, text, text) from public;
-grant execute on function public.submit_mnn_shop_order(uuid, int, text, text, text, text, text) to anon, authenticated;
+revoke execute on function public.start_mnn_checkout(jsonb, text, text, text, text, text) from public;
+grant execute on function public.start_mnn_checkout(jsonb, text, text, text, text, text) to anon, authenticated;
 
 
 -- ---------------------------------------------------------------------------

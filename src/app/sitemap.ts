@@ -5,7 +5,7 @@ import { site } from "@/lib/site";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const products = await getProducts();
-  const paths = ["", "/shop", "/by-order", "/air-cargo", "/sea-cargo", "/contact", ...products.map((p) => `/products/${p.slug}`)];
+  const paths = ["", "/for-order", "/buy-now", "/cart", "/air-cargo", "/sea-cargo", "/contact", ...products.map((p) => `/products/${p.slug}`)];
 
   // Each page in both languages, each pointing to its translation.
   return paths.flatMap((path) => {

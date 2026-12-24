@@ -6,7 +6,7 @@ import { requireAdmin } from "@/lib/admin";
 import { createSessionClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { CARGO_PHOTO_BUCKET, CARGO_STATUSES } from "@/lib/cargo";
-import { CURRENCIES, parsePrice, PRODUCT_KINDS, PRODUCT_PHOTO_BUCKET } from "@/lib/products";
+import { parseKg, parsePrice, PRODUCT_KINDS, PRODUCT_PHOTO_BUCKET } from "@/lib/products";
 import { slugify } from "@/lib/slug";
 
 export type FormState = { error?: string; ok?: string } | undefined;
@@ -118,7 +118,7 @@ export async function saveAirRates(_prev: FormState, formData: FormData): Promis
 }
 
 // ---------------------------------------------------------------------------
-// Mkulima Shop: products (/admin/products)
+// Organic Farm Shop: products (/admin/products)
 // ---------------------------------------------------------------------------
 const PHOTO_PATH = /^products\/[0-9a-f-]{36}\.jpg$/;
 
@@ -138,16 +138,26 @@ export async function saveProduct(_prev: FormState, formData: FormData): Promise
   const id = text("id", 40) || null;
   const name = text("name", 200);
   const kind = PRODUCT_KINDS.find((k) => k === formData.get("kind"));
-  const currency = CURRENCIES.find((c) => c === formData.get("currency"));
+  // Customers pay by card in pounds, so every product is priced in pounds.
+  const currency = "GBP";
   const priceRaw = text("price", 30);
+  const oldPriceRaw = text("old_price", 30);
+  const weightRaw = text("weight_kg", 10);
   const images = parseImages(formData.get("images"));
 
   if (!name) return { error: "Enter the product name." };
-  if (!kind) return { error: "Choose where the product goes: Shop now or Products by order." };
-  if (!currency) return { error: "Choose the currency." };
+  if (!kind) return { error: "Choose where the product goes: For Order or Buy Now." };
   const price = priceRaw ? parsePrice(priceRaw, currency) : null;
-  if (priceRaw && price == null) {
-    return { error: currency === "TZS" ? "Check the price: whole shillings, e.g. 8000 or 8,000." : "Check the price, e.g. 12 or 12.50." };
+  if (priceRaw && price == null) return { error: "Check the price, e.g. 12 or 12.50." };
+  const old_price = oldPriceRaw ? parsePrice(oldPriceRaw, currency) : null;
+  if (oldPriceRaw && old_price == null) return { error: "Check the price before the sale, e.g. 50 or 49.99." };
+  if (old_price != null && (price == null || old_price <= price)) {
+    return { error: "The price before the sale must be higher than the price. Leave it empty if there is no sale." };
+  }
+  const weight_kg = weightRaw ? parseKg(weightRaw) : null;
+  if (weightRaw && weight_kg == null) return { error: "Check the weight: kg as a number, e.g. 10 or 2.5." };
+  if (kind === "order" && weight_kg == null) {
+    return { error: "Enter the weight in kg (e.g. 10 for a 10 kg box). For Order products are sold by weight." };
   }
   if (images.length === 0) return { error: "Add at least one photo." };
 
@@ -156,6 +166,8 @@ export async function saveProduct(_prev: FormState, formData: FormData): Promise
     kind,
     currency,
     price,
+    old_price,
+    weight_kg,
     unit: text("unit", 40),
     description: text("description", 5000),
     description_sw: text("description_sw", 5000) || null,
@@ -204,7 +216,7 @@ export async function deleteProduct(id: string): Promise<FormState> {
 }
 
 // ---------------------------------------------------------------------------
-// Mkulima Shop: orders (/admin/orders)
+// Organic Farm Shop: orders (/admin/orders)
 // ---------------------------------------------------------------------------
 export async function updateShopOrder(id: number, _prev: FormState, formData: FormData): Promise<FormState> {
   const { supabase } = await requireAdmin();

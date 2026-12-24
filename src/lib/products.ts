@@ -1,20 +1,23 @@
-// Mkulima Shop products: shared types, prices and photo links. Plain values only,
+// Organic Farm Shop products: shared types, prices and photo links. Plain values only,
 // so the website, the order form and the admin panel can all use them.
 
 import { formatGbp } from "./air-rates";
 import { supabaseUrl } from "./supabase/env";
 
 /**
- * "ready" = in the online shop now (Shop now).
- * "order" = brought in when a customer orders it (Products by order): fruit and
- * other goods that don't keep long.
+ * "ready" = Buy Now: products MNN already has here.
+ * "order" = For Order: fresh produce that doesn't keep long (avocados etc.), flown in
+ * when customers order it. Sold by weight, e.g. a 10 kg box; the price includes the flight.
  */
 export type ProductKind = "ready" | "order";
 export const PRODUCT_KINDS: ProductKind[] = ["ready", "order"];
 /** English names, for the admin panel and MNN's emails. */
-export const KIND_LABELS: Record<ProductKind, string> = { ready: "Ready now", order: "By order" };
+export const KIND_LABELS: Record<ProductKind, string> = { ready: "Buy Now", order: "For Order" };
 
-/** The owner picks the currency for each product. */
+/**
+ * Card payments are in pounds only, so new products are always GBP. TZS is kept so
+ * older products and orders still read correctly; such products can't go in the cart.
+ */
 export type Currency = "GBP" | "TZS";
 export const CURRENCIES: Currency[] = ["GBP", "TZS"];
 export const CURRENCY_LABELS: Record<Currency, string> = { GBP: "£ (pounds)", TZS: "TSh (shillings)" };
@@ -27,6 +30,10 @@ export type Product = {
   currency: Currency;
   /** Empty = "Ask for the price". */
   price: number | null;
+  /** The price before the sale. Higher than price = on sale. */
+  old_price: number | null;
+  /** Kg in one unit (e.g. a 10 kg box). Required for For Order products. */
+  weight_kg: number | null;
   /** What the price is for, e.g. "kg" or "box". May be empty. */
   unit: string;
   description: string;
@@ -38,7 +45,7 @@ export type Product = {
 };
 
 export const PRODUCT_COLUMNS =
-  "id, slug, name, kind, currency, price, unit, description, description_sw, images, available, is_visible, created_at";
+  "id, slug, name, kind, currency, price, old_price, weight_kg, unit, description, description_sw, images, available, is_visible, created_at";
 
 export const PRODUCT_PHOTO_BUCKET = "mnn-product-photos";
 
@@ -53,6 +60,29 @@ export const formatMoney = (value: number, currency: Currency) => (currency === 
 export function formatPrice(p: Pick<Product, "price" | "currency" | "unit">, askPrice: string) {
   if (p.price == null) return askPrice;
   return `${formatMoney(p.price, p.currency)}${p.unit ? ` / ${p.unit}` : ""}`;
+}
+
+/** True when the product shows a sale: an old price above the current one. */
+export const onSale = (p: Pick<Product, "price" | "old_price">): p is typeof p & { price: number; old_price: number } =>
+  p.price != null && p.old_price != null && p.old_price > p.price;
+
+/** Whole percent off, e.g. 20. */
+export const salePercent = (p: { price: number; old_price: number }) => Math.round((1 - p.price / p.old_price) * 100);
+
+const kgFormat = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 });
+
+/** "10 kg", "2.5 kg". */
+export const formatKg = (kg: number) => `${kgFormat.format(kg)} kg`;
+
+/** Products that can go in the cart: available, with a price in pounds. */
+export const canBuy = (p: Pick<Product, "available" | "price" | "currency">) => p.available && p.price != null && p.currency === "GBP";
+
+/** Reads a weight typed by the owner, in kg: "10", "2.5". Null when it is not a weight. */
+export function parseKg(raw: string): number | null {
+  const value = raw.replace(/\s/g, "").replace(/kg$/i, "");
+  if (!/^\d{1,5}(\.\d{1,2})?$/.test(value)) return null;
+  const n = Number(value);
+  return n > 0 ? n : null;
 }
 
 /** The description in the visitor's language (English when there is no Swahili one). */

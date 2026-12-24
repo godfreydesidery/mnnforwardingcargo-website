@@ -14,8 +14,8 @@ import { ArrowRightIcon, BagIcon, PinIcon, StoreIcon, TruckIcon, WhatsAppIcon } 
 const SHOWN = 8;
 
 /**
- * Home: the Mkulima Shop and nothing else. Products by order come first (the "New sale"),
- * then the ones that are ready now. Cargo is left out on purpose: it is only in the menu.
+ * Home: the Organic Farm Shop and nothing else. For Order comes first (the "New sale"),
+ * then Buy Now. Cargo is left out on purpose: it is only in the menu.
  */
 export default async function HomePage() {
   const [{ locale, t }, products] = await Promise.all([getI18n(), getProducts()]);
@@ -33,20 +33,20 @@ export default async function HomePage() {
           <h1 className="mt-4 max-w-2xl text-3xl font-extrabold leading-tight sm:text-4xl lg:text-5xl">{h.title}</h1>
           <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-navy-100 sm:text-base">{h.intro}</p>
           <div className="mt-7 flex flex-wrap gap-3">
-            <Link href={`/${locale}/shop`} className="inline-flex items-center gap-2 bg-leaf-600 px-5 py-3 text-xs font-bold uppercase tracking-wide text-white hover:bg-leaf-700">
-              <BagIcon className="size-4" /> {t.shop.ready.title}
-            </Link>
-            <Link href={`/${locale}/by-order`} className="inline-flex items-center gap-2 bg-white/15 px-5 py-3 text-xs font-bold uppercase tracking-wide text-white hover:bg-white/25">
+            <Link href={`/${locale}/for-order`} className="inline-flex items-center gap-2 bg-leaf-600 px-5 py-3 text-xs font-bold uppercase tracking-wide text-white hover:bg-leaf-700">
               <TruckIcon className="size-4" /> {t.shop.order.title}
+            </Link>
+            <Link href={`/${locale}/buy-now`} className="inline-flex items-center gap-2 bg-white/15 px-5 py-3 text-xs font-bold uppercase tracking-wide text-white hover:bg-white/25">
+              <BagIcon className="size-4" /> {t.shop.ready.title}
             </Link>
           </div>
         </div>
       </section>
 
       <div className="mx-auto max-w-7xl space-y-12 px-4 py-10 lg:py-14">
-        <Section id="by-order" badge={h.orderBadge} title={t.shop.order.title} intro={t.shop.order.intro} href={`/${locale}/by-order`}
+        <Section id="for-order" badge={h.orderBadge} title={t.shop.order.title} intro={t.shop.order.intro} href={`/${locale}/for-order`}
           products={products.filter((p) => p.kind === "order")} empty={h.orderEmpty} locale={locale} t={t} />
-        <Section id="shop" title={t.shop.ready.title} intro={t.shop.ready.intro} href={`/${locale}/shop`}
+        <Section id="buy-now" title={t.shop.ready.title} intro={t.shop.ready.intro} href={`/${locale}/buy-now`}
           products={products.filter((p) => p.kind === "ready")} empty={h.readyEmpty} locale={locale} t={t} />
         <Steps id="steps-title" title={h.stepsTitle} steps={h.steps} />
       </div>

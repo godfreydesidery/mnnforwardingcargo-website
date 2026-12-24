@@ -1,19 +1,23 @@
 import type { Metadata } from "next";
 import Link from "@/components/app-link";
 import { requireAdmin } from "@/lib/admin";
-import { formatMoney, KIND_LABELS } from "@/lib/products";
-import { idFromOrderReference, orderReference, SHOP_ORDER_COLUMNS, toShopOrder } from "@/lib/shop-orders";
+import { formatKg, formatMoney, KIND_LABELS } from "@/lib/products";
+import { idFromOrderReference, itemsSummary, orderReference, SHOP_ORDER_COLUMNS, toShopOrder } from "@/lib/shop-orders";
 import { formatWhen } from "../../format";
 import { inputClass, secondaryButton } from "../../ui";
 import { StatusBadge } from "../requests/shared";
+import { PaymentBadge } from "./payment-badge";
 
 export const metadata: Metadata = { title: "Orders" };
 
+// "Not paid" = the customer opened the payment page but didn't pay (closed it, or the card failed).
+// The other tabs leave those out, so they only show orders to act on.
 const TABS = [
-  { value: "open", label: "Open", statuses: ["new", "in_progress"] },
-  { value: "done", label: "Done", statuses: ["done"] },
-  { value: "cancelled", label: "Cancelled", statuses: ["cancelled"] },
-  { value: "all", label: "All", statuses: null },
+  { value: "open", label: "Open", statuses: ["new", "in_progress"], unpaid: false },
+  { value: "done", label: "Done", statuses: ["done"], unpaid: false },
+  { value: "cancelled", label: "Cancelled", statuses: ["cancelled"], unpaid: false },
+  { value: "unpaid", label: "Not paid", statuses: null, unpaid: true },
+  { value: "all", label: "All", statuses: null, unpaid: null },
 ] as const;
 
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value)?.trim() ?? "";
@@ -26,6 +30,8 @@ export default async function AdminOrdersPage(props: PageProps<"/admin/orders">)
 
   let query = supabase.from("mnn_shop_orders").select(SHOP_ORDER_COLUMNS).order("created_at", { ascending: false }).limit(200);
   if (tab.statuses) query = query.in("status", [...tab.statuses]);
+  if (tab.unpaid === true) query = query.eq("payment_status", "unpaid");
+  if (tab.unpaid === false) query = query.neq("payment_status", "unpaid");
   if (q) {
     const id = idFromOrderReference(q);
     // Quotes, wildcards and backslashes would change the "or" filter, so they are taken out of the search words.
@@ -46,7 +52,7 @@ export default async function AdminOrdersPage(props: PageProps<"/admin/orders">)
     <>
       <div className="mb-5">
         <h1 className="text-2xl font-black text-ink">Shop orders</h1>
-        <p className="text-sm text-muted">From the Mkulima Shop on the website. Contact the customer to agree the payment and the delivery.</p>
+        <p className="text-sm text-muted">From the Organic Farm Shop on the website, paid by card. Contact the customer to arrange the delivery.</p>
       </div>
       {first(params.deleted) && <p role="status" className="mb-4 rounded-xl bg-leaf-50 p-3 text-sm font-semibold text-leaf-700">Order deleted.</p>}
 
@@ -63,7 +69,7 @@ export default async function AdminOrdersPage(props: PageProps<"/admin/orders">)
       </div>
       <form action="/admin/orders" className="mb-4 flex gap-2">
         {tab.value !== "open" && <input type="hidden" name="status" value={tab.value} />}
-        <input type="search" name="q" defaultValue={q} placeholder="Order (MS-1001), product, name, phone or email" aria-label="Find an order" className={inputClass} />
+        <input type="search" name="q" defaultValue={q} placeholder="Order (OF-1001), name, phone or email" aria-label="Find an order" className={inputClass} />
         <button className={`${secondaryButton} h-12 px-4`}>Find</button>
       </form>
 
@@ -83,13 +89,17 @@ export default async function AdminOrdersPage(props: PageProps<"/admin/orders">)
               <Link href={`/admin/orders/${o.id}`} className={`block rounded-2xl border bg-white p-4 hover:border-navy-600 ${o.status === "new" ? "border-leaf-500" : "border-line"}`}>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-black text-navy-700">{orderReference(o.id)}</span>
-                  <span className="rounded-full border border-line px-2 py-0.5 text-[11px] font-semibold text-ink">{KIND_LABELS[o.kind]}</span>
+                  {[...new Set(o.items.map((i) => i.kind))].map((kind) => (
+                    <span key={kind} className="rounded-full border border-line px-2 py-0.5 text-[11px] font-semibold text-ink">{KIND_LABELS[kind]}</span>
+                  ))}
+                  <PaymentBadge status={o.payment_status} />
                   <StatusBadge status={o.status} />
                   <span className="ml-auto text-xs text-muted">{formatWhen(o.created_at)}</span>
                 </div>
                 <p className="mt-1.5 font-semibold text-ink">{o.name} <span className="font-normal text-muted">· {o.phone}</span></p>
                 <p className="truncate text-sm text-muted">
-                  {o.qty} × {o.product_name} · {o.total == null ? "price to agree" : formatMoney(o.total, o.currency)}
+                  {itemsSummary(o.items)} · {o.total == null ? "price to agree" : formatMoney(o.total, o.currency)}
+                  {o.total_weight_kg != null && ` · ${formatKg(o.total_weight_kg)}`}
                 </p>
               </Link>
             </li>

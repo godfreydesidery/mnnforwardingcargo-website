@@ -5,7 +5,9 @@ import { isSupabaseConfigured } from "./supabase/env";
 import { PRODUCT_COLUMNS, type Product } from "./products";
 
 /** A database row; numeric columns may arrive as text. */
-export const toProduct = (row: Record<string, unknown>) => ({ ...row, price: row.price == null ? null : Number(row.price) }) as Product;
+const num = (value: unknown) => (value == null ? null : Number(value));
+export const toProduct = (row: Record<string, unknown>) =>
+  ({ ...row, price: num(row.price), old_price: num(row.old_price), weight_kg: num(row.weight_kg) }) as Product;
 
 /**
  * Every product shown on the website, newest first. Cached, and refreshed the moment

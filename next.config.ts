@@ -14,6 +14,9 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/:lang(en|sw)/cargo", destination: "/:lang/air-cargo", permanent: false },
+      // The shop's two parts were renamed For Order and Buy Now.
+      { source: "/:lang(en|sw)/by-order", destination: "/:lang/for-order", permanent: true },
+      { source: "/:lang(en|sw)/shop", destination: "/:lang/buy-now", permanent: true },
       { source: "/:lang(en|sw)/air-cargo/:form(order|freight)", destination: "/:lang/air-cargo", permanent: true },
       { source: "/:lang(en|sw)/sea-cargo/:form(order|freight)", destination: "/:lang/sea-cargo", permanent: true },
     ];
